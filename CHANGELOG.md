@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-27
+
+### Added
+
+- `http-response-client/express`: `errorHandler` and `notFoundHandler` for Express 4 and 5,
+  with RFC 9457 problem details, a classic and a custom format, and the `expose`, `map` and
+  `onError` options. Messages of server and unknown errors are not sent, and the headers of a
+  half-prepared response that would corrupt the error are removed.
+- Named exports: every error class, `HttpError`, `isHttpError`, `createError`, `toHttpError`,
+  `toProblem`, `renderError` and their types.
+- `TooEarly` (425).
+- Error options: `code`, `details`, `cause`, `headers`, `expose`, `type`, `title`, `instance`,
+  `extensions`, `location`, `retryAfter`, `allow` and `authenticate`. Classes also accept the
+  message as first argument.
+- Conversion of errors of http-errors, Boom and earlier versions of this library.
+- A CommonJS build next to the ES modules.
+- Types of `/express` for `node10` module resolution.
+- `SECURITY.md`.
+
+### Changed
+
+- `error.name` is the name of the error instead of `Error`, and the stack shows it.
+- `JSON.stringify(error)` gives the public problem document.
+- `createError(status)` returns the class of the status, with its name and default message:
+  `createError(404)` is a `NotFound`.
+- A status outside 300 to 599 becomes 500.
+- `isHttpError` also recognises errors of another copy of the library from 2.1.0 on.
+- `require` of the package, of `/express` and of the `lib/*` paths loads the CommonJS build.
+- Node.js 20 or later is declared in `engines`.
+
+### Deprecated
+
+- `middlewares.errorCatcher`: use `errorHandler` from `http-response-client/express`.
+- `DefaultError`: use `HttpError`.
+
 ## [2.0.4] - 2026-12-27
 
 ### Fixed

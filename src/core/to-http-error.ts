@@ -1,0 +1,79 @@
+import type { HttpErrorOptions } from "../types/errors.js";
+import { BadRequest } from "./client-errors.js";
+import { createError } from "./create-error.js";
+import { HttpError, isHttpError } from "./http-error.js";
+import { InternalServerError } from "./server-errors.js";
+
+type Foreign = Record<string, unknown>;
+
+const isResponseStatus = (status: unknown): status is number =>
+    Number.isInteger(status) && (status as number) >= 400 && (status as number) <= 599;
+
+const text = (value: unknown): string | undefined =>
+    typeof value === "string" && value !== "" ? value : undefined;
+
+const fromOlderCopy = (value: Foreign): HttpError | undefined => {
+    const response = value.response as Foreign | undefined;
+    if (typeof value.status !== "number" || typeof value.toObject !== "function") return undefined;
+    if (typeof response?.name !== "string") return undefined;
+    return createError(value.status, {
+        name: response.name,
+        msg: typeof response.message === "string" ? response.message : undefined,
+        cause: value,
+    });
+};
+
+const fromHttpErrors = (value: Foreign): HttpError | undefined => {
+    const status = value.status ?? value.statusCode;
+    if (typeof value.expose !== "boolean" || !isResponseStatus(status)) return undefined;
+    return createError(status, {
+        msg: text(value.message),
+        expose: value.expose,
+        headers: value.headers as HttpErrorOptions["headers"],
+        code: value.expose ? text(value.code) : undefined,
+        cause: value,
+    });
+};
+
+const fromBoom = (value: Foreign): HttpError | undefined => {
+    const output = value.output as Foreign | undefined;
+    const status = output?.statusCode;
+    if (value.isBoom !== true || !isResponseStatus(status)) return undefined;
+    const payload = output?.payload as Foreign | undefined;
+    return createError(status, {
+        msg: (status < 500 ? text(payload?.message) : undefined) ?? text(value.message),
+        headers: output?.headers as HttpErrorOptions["headers"],
+        cause: value,
+    });
+};
+
+const convert = (value: unknown): HttpError | undefined => {
+    if (typeof value !== "object" || value === null) return undefined;
+    const foreign = value as Foreign;
+    const converted = fromOlderCopy(foreign) ?? fromHttpErrors(foreign) ?? fromBoom(foreign);
+    if (converted) return converted;
+    if (value instanceof URIError && foreign.status === 400) {
+        return new BadRequest({ cause: value });
+    }
+    if (value instanceof Error) {
+        return new InternalServerError({ msg: text(value.message), cause: value });
+    }
+    return undefined;
+};
+
+/**
+ * Turns any thrown value into an HTTP error. Errors of this library, of older copies of it, of
+ * http-errors and of Boom keep their status. Anything else becomes a hidden 500 that keeps the
+ * value as its cause: a status or statusCode property alone is not trusted.
+ *
+ * @param value - The thrown value.
+ * @returns The value itself when it is already an HTTP error, otherwise a new error.
+ */
+export const toHttpError = (value: unknown): HttpError => {
+    if (isHttpError(value)) return value;
+    try {
+        return convert(value) ?? new InternalServerError({ cause: value });
+    } catch {
+        return new InternalServerError({ cause: value });
+    }
+};

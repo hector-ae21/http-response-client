@@ -9,24 +9,73 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const { devDependencies } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 
+const classNames = [
+    "BadGateway",
+    "BadRequest",
+    "Conflict",
+    "ExpectationFailed",
+    "FailedDependency",
+    "Forbidden",
+    "Found",
+    "GatewayTimeout",
+    "Gone",
+    "HttpVersionNotSupported",
+    "ImATeapot",
+    "InsufficientStorage",
+    "InternalServerError",
+    "LengthRequired",
+    "Locked",
+    "LoopDetected",
+    "MethodNotAllowed",
+    "MisdirectedRequest",
+    "MovedPermanently",
+    "MultipleChoice",
+    "NetworkAuthenticationRequired",
+    "NotAcceptable",
+    "NotExtended",
+    "NotFound",
+    "NotImplemented",
+    "NotModified",
+    "PayloadTooLarge",
+    "PaymentRequired",
+    "PermanentRedirect",
+    "PreconditionFailed",
+    "PreconditionRequired",
+    "ProxyAuthenticationRequired",
+    "RequestHeaderFieldsTooLarge",
+    "RequestTimeout",
+    "RequestedRangeNotSatisfiable",
+    "SeeOther",
+    "ServiceUnavailable",
+    "TemporaryRedirect",
+    "TooEarly",
+    "TooManyRequests",
+    "Unauthorized",
+    "UnavailableForLegalReasons",
+    "UnprocessableEntity",
+    "UnsupportedMediaType",
+    "UpgradeRequired",
+    "UriTooLong",
+    "UseProxy",
+    "VariantAlsoNegotiates",
+];
+
 const expected = {
-    module: ["default"],
+    module: [
+        ...classNames,
+        "DefaultError",
+        "HttpError",
+        "createError",
+        "default",
+        "isHttpError",
+        "renderError",
+        "toHttpError",
+        "toProblem",
+    ].sort(),
+    express: ["errorHandler", "notFoundHandler"],
     default: ["createError", "errors", "isHttpError", "middlewares"],
     middlewares: ["errorCatcher"],
-    errors: [
-        "BadGateway", "BadRequest", "Conflict", "ExpectationFailed", "FailedDependency",
-        "Forbidden", "Found", "GatewayTimeout", "Gone", "HttpVersionNotSupported",
-        "ImATeapot", "InsufficientStorage", "InternalServerError", "LengthRequired", "Locked",
-        "LoopDetected", "MethodNotAllowed", "MisdirectedRequest", "MovedPermanently",
-        "MultipleChoice", "NetworkAuthenticationRequired", "NotAcceptable", "NotExtended",
-        "NotFound", "NotImplemented", "NotModified", "PayloadTooLarge", "PaymentRequired",
-        "PermanentRedirect", "PreconditionFailed", "PreconditionRequired",
-        "ProxyAuthenticationRequired", "RequestHeaderFieldsTooLarge", "RequestTimeout",
-        "RequestedRangeNotSatisfiable", "SeeOther", "ServiceUnavailable", "TemporaryRedirect",
-        "TooManyRequests", "Unauthorized", "UnavailableForLegalReasons", "UnprocessableEntity",
-        "UnsupportedMediaType", "UpgradeRequired", "UriTooLong", "UseProxy",
-        "VariantAlsoNegotiates",
-    ],
+    errors: classNames,
 };
 
 const inspect = `
@@ -40,9 +89,12 @@ const response = {
 const error = new client.errors.NotFound({ msg: "missing" });
 await client.middlewares.errorCatcher(error, response);
 await client.middlewares.errorCatcher(new TypeError("boom"), response);
+const rendered = library.renderError(new library.NotFound("missing"));
 console.log(JSON.stringify({
+    rendered: [rendered.status, JSON.parse(rendered.body).detail],
     names: {
         module: names(library),
+        express: names(adapter),
         default: names(client),
         middlewares: names(client.middlewares),
         errors: names(client.errors),
@@ -53,16 +105,33 @@ console.log(JSON.stringify({
 `;
 
 const behaviour = {
+    rendered: [404, "missing"],
     names: expected,
     isHttpError: [true, false],
     sent: [
-        404, { name: "NotFound", message: "missing" },
-        500, { name: "TypeError", message: "boom" },
+        404,
+        { name: "NotFound", message: "missing" },
+        500,
+        { name: "TypeError", message: "boom" },
     ],
 };
 
 const typed = `
-import client from "http-response-client";
+import client, {
+    DefaultError,
+    HttpError,
+    NotFound,
+    createError,
+    isHttpError,
+    renderError,
+    toHttpError,
+    toProblem,
+    type ErrorHandlerOptions,
+    type ProblemDocument,
+    type RenderedError,
+} from "http-response-client";
+import { errorHandler, notFoundHandler } from "http-response-client/express";
+import express, { type Request } from "express";
 
 const error = new client.errors.NotFound({ msg: "missing" });
 
@@ -71,6 +140,69 @@ export const body: { name: string; message: string } = error.response;
 export const custom = client.createError(404, { name: "Custom" });
 export const known: boolean = client.isHttpError(error);
 export const catcher = client.middlewares.errorCatcher;
+
+export const positional: HttpError = new NotFound("missing", { code: "X", retryAfter: 1 });
+export const legacy: DefaultError = new DefaultError(404, { msg: "missing" });
+export const created: HttpError = createError(409, "taken", { details: [1] });
+export const problem: ProblemDocument = toProblem(toHttpError(new Error()));
+export const options: ErrorHandlerOptions<Request> = {
+    format: "classic",
+    map: [() => undefined, () => new NotFound()],
+    onError: (_original, { request }) => request?.url,
+};
+export const rendered: RenderedError = renderError(error, options);
+
+export function narrow(value: unknown): number {
+    if (isHttpError(value)) return value.status;
+    return 0;
+}
+
+export function other(value: HttpError): string {
+    if (value instanceof NotFound) return value.message;
+    return value.message;
+}
+
+const app = express();
+app.use(notFoundHandler());
+app.use(errorHandler());
+app.use(errorHandler(options));
+app.use(errorHandler<Request>({ onError: (_original, report) => report.request?.path }));
+app.use("/api", errorHandler({ expose: true }));
+
+`;
+
+const deepTyped = `
+import { HttpError } from "http-response-client";
+import { NotFound } from "http-response-client/lib/errors/client";
+import DeepNotFound from "http-response-client/lib/errors/client/not-found";
+import type HttpErrorConfig from "http-response-client/types/default-error-types";
+
+const config: Partial<HttpErrorConfig.KnowError> = { msg: "missing" };
+
+export const deep: HttpError[] = [new NotFound(config), new DeepNotFound("missing")];
+`;
+
+const node10Typed = `
+import client, { HttpError, NotFound } from "http-response-client";
+import { errorHandler, notFoundHandler } from "http-response-client/express";
+import express from "express";
+
+const app = express();
+app.use(notFoundHandler());
+app.use(errorHandler({ format: "classic" }));
+
+export const error: HttpError = new NotFound("missing");
+export const status: number = new client.errors.NotFound().status;
+`;
+
+const commonTyped = `
+import library = require("http-response-client");
+import adapter = require("http-response-client/express");
+
+export const error: library.HttpError = new library.NotFound("missing");
+export const status: number = new library.default.errors.NotFound({ msg: "x" }).status;
+export const handler = adapter.errorHandler();
+export const fallback = adapter.notFoundHandler();
 `;
 
 let directory;
@@ -88,7 +220,9 @@ function shell(command, cwd) {
 }
 
 function node(args) {
-    return run(() => execFileSync(process.execPath, args, { cwd: directory, encoding: "utf8", stdio: "pipe" }));
+    return run(() =>
+        execFileSync(process.execPath, args, { cwd: directory, encoding: "utf8", stdio: "pipe" }),
+    );
 }
 
 function script(name, content) {
@@ -100,10 +234,13 @@ before(() => {
     directory = mkdtempSync(join(tmpdir(), "http-response-client-"));
     shell(`npm pack --pack-destination "${directory}"`, root);
     const tarball = readdirSync(directory).find((name) => name.endsWith(".tgz"));
-    writeFileSync(join(directory, "package.json"), JSON.stringify({ private: true, type: "module" }));
+    writeFileSync(
+        join(directory, "package.json"),
+        JSON.stringify({ private: true, type: "module" }),
+    );
     shell(
         `npm install --no-audit --no-fund "./${tarball}" "typescript@${devDependencies.typescript}" ` +
-        `"@types/express@${devDependencies["@types/express"]}"`,
+            `"@types/express@${devDependencies["@types/express"]}"`,
         directory,
     );
 });
@@ -113,13 +250,57 @@ after(() => {
 });
 
 test("can be loaded with import", () => {
-    const result = script("import.mjs", `import * as library from "http-response-client";\n${inspect}`);
+    const result = script(
+        "import.mjs",
+        `import * as library from "http-response-client";\nimport * as adapter from "http-response-client/express";\n${inspect}`,
+    );
     assert.deepEqual(result, behaviour);
 });
 
 test("can be loaded with require", () => {
-    const result = script("require.cjs", `const library = require("http-response-client");\n(async () => {${inspect}})();`);
+    const result = script(
+        "require.cjs",
+        `const library = require("http-response-client");\nconst adapter = require("http-response-client/express");\n(async () => {${inspect}})();`,
+    );
     assert.deepEqual(result, behaviour);
+});
+
+const identity = `
+const same = [
+    root.NotFound === deep.default,
+    root.NotFound === family.NotFound,
+    root.HttpError === base.default,
+    new deep.default() instanceof root.NotFound,
+    new root.NotFound() instanceof deep.default,
+    root.default.errors.NotFound === deep.default,
+];
+console.log(JSON.stringify(same));
+`;
+
+const deepModules = {
+    root: "http-response-client",
+    deep: "http-response-client/lib/errors/client/not-found",
+    family: "http-response-client/lib/errors/client",
+    base: "http-response-client/lib/errors/default-error.js",
+};
+
+for (const [format, file, load] of [
+    ["import", "identity.mjs", (name, path) => `import * as ${name} from "${path}";`],
+    ["require", "identity.cjs", (name, path) => `const ${name} = require("${path}");`],
+]) {
+    test(`gives the same classes from the root and lib with ${format}`, () => {
+        const loads = Object.entries(deepModules).map(([name, path]) => load(name, path));
+        assert.deepEqual(script(file, `${loads.join("\n")}\n${identity}`), Array(6).fill(true));
+    });
+}
+
+test("declares types for node10 resolution of every subpath", () => {
+    const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+    const subpaths = Object.keys(manifest.exports)
+        .filter((key) => !/^\.(\/(lib|types|package\.json)(\/.*)?)?$/.test(key))
+        .map((key) => key.slice(2));
+
+    assert.deepEqual(Object.keys(manifest.typesVersions["*"]), subpaths);
 });
 
 test("keeps deep imports reachable", () => {
@@ -135,6 +316,8 @@ test("keeps deep imports reachable", () => {
         "lib/errors/client/not-found",
         "lib/errors/client/not-found.js",
         "lib/middlewares/error-response-middleware",
+        "lib/errors/redirects/unused",
+        "lib/errors/default-error",
     ].map((path) => `http-response-client/${path}`);
     const result = script(
         "deep.cjs",
@@ -143,14 +326,60 @@ test("keeps deep imports reachable", () => {
     assert.equal(result, true);
 });
 
-for (const [moduleResolution, module] of [["nodenext", "nodenext"], ["bundler", "esnext"]]) {
-    test(`type-checks with ${moduleResolution} module resolution`, () => {
-        writeFileSync(join(directory, "types.ts"), typed);
+for (const [moduleResolution, module] of [
+    ["nodenext", "nodenext"],
+    ["bundler", "esnext"],
+]) {
+    for (const libraries of ["true", "false"]) {
+        test(`type-checks with ${moduleResolution} resolution and skipLibCheck ${libraries}`, () => {
+            const files = ["types.mts", "deep.mts"];
+            writeFileSync(join(directory, "types.mts"), typed);
+            writeFileSync(join(directory, "deep.mts"), deepTyped);
+            if (moduleResolution === "nodenext") {
+                writeFileSync(join(directory, "common.cts"), commonTyped);
+                writeFileSync(
+                    join(directory, "deep.cts"),
+                    deepTyped.replaceAll("import type", "import"),
+                );
+                files.push("common.cts", "deep.cts");
+            }
+            node([
+                join("node_modules", "typescript", "bin", "tsc"),
+                "--noEmit",
+                "--strict",
+                "--target",
+                "es2022",
+                "--skipLibCheck",
+                libraries,
+                "--module",
+                module,
+                "--moduleResolution",
+                moduleResolution,
+                ...files,
+            ]);
+        });
+    }
+}
+
+for (const libraries of ["true", "false"]) {
+    test(`type-checks with node10 resolution and skipLibCheck ${libraries}`, () => {
+        writeFileSync(join(directory, "node10.ts"), node10Typed);
+        writeFileSync(join(directory, "node10-deep.ts"), deepTyped);
         node([
             join("node_modules", "typescript", "bin", "tsc"),
-            "--noEmit", "--strict", "--target", "es2022",
-            "--module", module, "--moduleResolution", moduleResolution,
-            "types.ts",
+            "--noEmit",
+            "--strict",
+            "--target",
+            "es2022",
+            "--skipLibCheck",
+            libraries,
+            "--module",
+            "commonjs",
+            "--moduleResolution",
+            "node10",
+            "--esModuleInterop",
+            "node10.ts",
+            "node10-deep.ts",
         ]);
     });
 }

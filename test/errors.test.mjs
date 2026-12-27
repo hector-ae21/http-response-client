@@ -35,6 +35,7 @@ const expected = {
     UnprocessableEntity: [422, "UnprocessableEntity"],
     Locked: [423, "Locked"],
     FailedDependency: [424, "FailedDependency"],
+    TooEarly: [425, "TooEarly"],
     UpgradeRequired: [426, "Upgrade Required"],
     PreconditionRequired: [428, "PreconditionRequired"],
     TooManyRequests: [429, "Too Many Requests"],
@@ -73,5 +74,5 @@ test("gives each error its own default message", () => {
     const messages = Object.values(client.errors).map((HttpError) => new HttpError().message);
 
     assert.equal(new Set(messages).size, messages.length);
-    assert.ok(!messages.includes(client.createError(500).message));
+    assert.ok(!messages.includes(client.createError(499).message));
 });

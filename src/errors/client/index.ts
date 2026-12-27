@@ -21,6 +21,7 @@ export { default as MisdirectedRequest } from "./misdirected-request.js"; // 421
 export { default as UnprocessableEntity } from "./unprocessable-entity.js"; // 422
 export { default as Locked } from "./locked.js"; // 423
 export { default as FailedDependency } from "./failed-dependency.js"; // 424
+export { default as TooEarly } from "./too-early.js";
 export { default as UpgradeRequired } from "./upgrade-required.js"; // 426
 export { default as PreconditionRequired } from "./precondition-required.js"; // 428
 export { default as TooManyRequests } from "./too-many-requests.js"; // 429

@@ -1,32 +1,137 @@
 {
     "name": "http-response-client",
     "type": "module",
-    "version": "2.0.4",
-    "description": "Package to format a service response and handle errors",
+    "version": "2.1.0",
+    "description": "HTTP error classes and an Express error handler that answers with RFC 9457 problem details without leaking server errors",
     "main": "lib/index.js",
     "types": "lib/index.d.ts",
+    "typesVersions": {
+        "*": {
+            "express": [
+                "./lib/express/index.d.ts"
+            ]
+        }
+    },
+    "sideEffects": false,
+    "engines": {
+        "node": ">=20"
+    },
+    "files": [
+        "lib",
+        "cjs",
+        "types",
+        "CHANGELOG.md"
+    ],
     "exports": {
         ".": {
-            "types": "./lib/index.d.ts",
-            "default": "./lib/index.js"
+            "import": {
+                "types": "./lib/index.d.ts",
+                "default": "./lib/index.js"
+            },
+            "require": {
+                "types": "./cjs/index.d.ts",
+                "default": "./cjs/index.js"
+            }
+        },
+        "./express": {
+            "import": {
+                "types": "./lib/express/index.d.ts",
+                "default": "./lib/express/index.js"
+            },
+            "require": {
+                "types": "./cjs/express/index.d.ts",
+                "default": "./cjs/express/index.js"
+            }
         },
         "./package.json": "./package.json",
-        "./lib": "./lib/index.js",
-        "./lib/errors": "./lib/errors/index.js",
-        "./lib/errors/client": "./lib/errors/client/index.js",
-        "./lib/errors/redirects": "./lib/errors/redirects/index.js",
-        "./lib/errors/server": "./lib/errors/server/index.js",
-        "./lib/*.d.ts": "./lib/*.d.ts",
-        "./lib/*.js": "./lib/*.js",
-        "./lib/*": "./lib/*.js",
+        "./lib": {
+            "import": {
+                "types": "./lib/index.d.ts",
+                "default": "./lib/index.js"
+            },
+            "require": {
+                "types": "./cjs/index.d.ts",
+                "default": "./cjs/index.js"
+            }
+        },
+        "./lib/errors": {
+            "import": {
+                "types": "./lib/errors/index.d.ts",
+                "default": "./lib/errors/index.js"
+            },
+            "require": {
+                "types": "./cjs/errors/index.d.ts",
+                "default": "./cjs/errors/index.js"
+            }
+        },
+        "./lib/errors/client": {
+            "import": {
+                "types": "./lib/errors/client/index.d.ts",
+                "default": "./lib/errors/client/index.js"
+            },
+            "require": {
+                "types": "./cjs/errors/client/index.d.ts",
+                "default": "./cjs/errors/client/index.js"
+            }
+        },
+        "./lib/errors/redirects": {
+            "import": {
+                "types": "./lib/errors/redirects/index.d.ts",
+                "default": "./lib/errors/redirects/index.js"
+            },
+            "require": {
+                "types": "./cjs/errors/redirects/index.d.ts",
+                "default": "./cjs/errors/redirects/index.js"
+            }
+        },
+        "./lib/errors/server": {
+            "import": {
+                "types": "./lib/errors/server/index.d.ts",
+                "default": "./lib/errors/server/index.js"
+            },
+            "require": {
+                "types": "./cjs/errors/server/index.d.ts",
+                "default": "./cjs/errors/server/index.js"
+            }
+        },
+        "./lib/*.d.ts": {
+            "import": "./lib/*.d.ts",
+            "require": "./cjs/*.d.ts"
+        },
+        "./lib/*.js": {
+            "import": {
+                "types": "./lib/*.d.ts",
+                "default": "./lib/*.js"
+            },
+            "require": {
+                "types": "./cjs/*.d.ts",
+                "default": "./cjs/*.js"
+            }
+        },
+        "./lib/*": {
+            "import": {
+                "types": "./lib/*.d.ts",
+                "default": "./lib/*.js"
+            },
+            "require": {
+                "types": "./cjs/*.d.ts",
+                "default": "./cjs/*.js"
+            }
+        },
         "./types/*.d.ts": "./types/*.d.ts",
         "./types/*": {
             "types": "./types/*.d.ts"
         }
     },
     "scripts": {
-        "build": "tsc -b",
-        "test": "node --test test/package.test.mjs test/errors.test.mjs"
+        "build": "node scripts/clean.mjs lib cjs && tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/cjs-package.mjs",
+        "lint": "eslint src scripts",
+        "format": "prettier --write src test scripts .github package.json tsconfig.json tsconfig.cjs.json eslint.config.mjs .prettierrc.json",
+        "format:check": "prettier --check src test scripts .github package.json tsconfig.json tsconfig.cjs.json eslint.config.mjs .prettierrc.json",
+        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.cjs.json --noEmit",
+        "test": "node --test test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/package.test.mjs",
+        "coverage": "node --test --experimental-test-coverage test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/package.test.mjs",
+        "verify": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run coverage"
     },
     "repository": {
         "type": "git",
@@ -34,20 +139,30 @@
     },
     "keywords": [
         "http",
-        "client",
-        "web",
-        "service",
-        "node",
-        "errors"
+        "errors",
+        "http-errors",
+        "problem-details",
+        "rfc9457",
+        "express",
+        "error-handler",
+        "typescript",
+        "api",
+        "node"
     ],
     "author": "Hector L. Arrechea <hectorlazaroarrechea@gmail.com> (https://github.com/hector-ae21)",
     "license": "MIT",
     "devDependencies": {
+        "@hapi/boom": "^10.0.1",
         "@types/express": "^5.0.5",
-        "@types/mocha": "^10.0.10",
         "@types/node": "^24.10.1",
-        "mocha": "^12.0.3",
-        "ts-node": "^10.9.2",
+        "@typescript-eslint/parser": "^8.77.0",
+        "eslint": "^9.39.5",
+        "eslint-plugin-tsdoc": "^0.5.4",
+        "express4": "npm:express@^4.22.3",
+        "express5": "npm:express@^5.3.0",
+        "http-errors": "^2.0.1",
+        "http-response-client-2.0.4": "npm:http-response-client@^2.0.4",
+        "prettier": "^3.10.3",
         "typescript": "^5.9.3"
     },
     "bugs": {
@@ -58,8 +173,7 @@
         "express": "^5.1.0"
     },
     "overrides": {
-        "mocha": {
-            "glob": "^14.0.6",
+        "@typescript-eslint/typescript-estree@8.56.1": {
             "minimatch": "^11.0.8"
         }
     }

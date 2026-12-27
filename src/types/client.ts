@@ -10,6 +10,8 @@ export interface RemoteResponse {
     readonly body: unknown;
     /** Seconds given by the retry-after header. */
     readonly retryAfter?: number;
+    /** Identifier the other service gave to the request, from the requestId member. */
+    readonly requestId?: string;
 }
 
 /** Part of a fetch response used by the client. */

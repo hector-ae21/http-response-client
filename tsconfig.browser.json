@@ -6,5 +6,15 @@
         "skipLibCheck": false,
         "noEmit": true
     },
-    "include": ["src/client", "src/core", "src/fetch", "src/hono"]
+    "include": [
+        "src/client",
+        "src/core",
+        "src/elysia",
+        "src/fetch",
+        "src/hono",
+        "src/lambda",
+        "src/openapi",
+        "src/sveltekit",
+        "src/testing"
+    ]
 }

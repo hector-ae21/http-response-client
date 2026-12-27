@@ -9,6 +9,7 @@ import { definitions, unexpectedMessage, unexpectedName } from "./definitions.js
 import { safeHeaders } from "./headers.js";
 import { isErrorStatus, isHttpError, type HttpError } from "./http-error.js";
 import { toProblem } from "./problem.js";
+import { isRequestId } from "./request-id.js";
 import { InternalServerError } from "./server-errors.js";
 import { toHttpError } from "./to-http-error.js";
 
@@ -56,6 +57,34 @@ export const resolveError = <Request>(
     return toHttpError(value);
 };
 
+const readRequestId = <Request>(
+    options: ErrorHandlerOptions<Request>,
+    context: ErrorContext<Request>,
+): string | undefined => {
+    try {
+        const id: unknown = options.requestId?.(context.request as Request);
+        if (muteRejection(id)) return undefined;
+        return isRequestId(id) ? id : undefined;
+    } catch {
+        return undefined;
+    }
+};
+
+const notify = <Request>(
+    original: unknown,
+    error: HttpError,
+    options: ErrorHandlerOptions<Request>,
+    context: ErrorContext<Request>,
+    requestId: string | undefined,
+): void => {
+    try {
+        const report = { error, request: context.request, ...(requestId && { requestId }) };
+        muteRejection(options.onError?.(original, report));
+    } catch {
+        return;
+    }
+};
+
 /**
  * Calls the onError option without waiting for it and without letting it fail.
  *
@@ -69,13 +98,7 @@ export const reportError = <Request>(
     error: HttpError,
     options: ErrorHandlerOptions<Request>,
     context: ErrorContext<Request>,
-): void => {
-    try {
-        muteRejection(options.onError?.(original, { error, request: context.request }));
-    } catch {
-        return;
-    }
-};
+): void => notify(original, error, options, context, readRequestId(options, context));
 
 const isExposed = <Request>(
     error: HttpError,
@@ -95,6 +118,7 @@ const write = <Request>(
     expose: boolean,
     format: ErrorFormat<Request>,
     context: ErrorContext<Request>,
+    requestId: string | undefined,
 ): Omit<RenderedError, "error"> => {
     const status = isErrorStatus(error.status) ? error.status : 500;
     const headers = safeHeaders(error.headers);
@@ -103,7 +127,9 @@ const write = <Request>(
     let body: string | null;
     let contentType = json;
     if (typeof format === "function") {
-        const formatted = synchronous(format(error, { ...context, expose }));
+        const formatted = synchronous(
+            format(error, { ...context, expose, ...(requestId && { requestId }) }),
+        );
         const content = formatted.body;
         body =
             typeof content === "string"
@@ -125,7 +151,7 @@ const write = <Request>(
                   },
         );
     } else {
-        body = JSON.stringify(toProblem(error, { expose }));
+        body = JSON.stringify({ ...toProblem(error, { expose }), requestId });
         contentType = "application/problem+json";
     }
 
@@ -150,16 +176,17 @@ export const renderWith = <Request = unknown>(
     convert?: ErrorConversion,
 ): RenderedError => {
     let error = resolveError(value, options, context, convert);
+    const requestId = readRequestId(options, context);
     let response: Omit<RenderedError, "error">;
     try {
         const expose = isExposed(error, value, options.expose);
-        response = write(error, expose, options.format ?? "problem", context);
+        response = write(error, expose, options.format ?? "problem", context, requestId);
     } catch (failure) {
         error = new InternalServerError({ cause: failure });
         const fallback = options.format === "classic" ? "classic" : "problem";
-        response = write(error, false, fallback, context);
+        response = write(error, false, fallback, context, requestId);
     }
-    reportError(value, error, options, context);
+    notify(value, error, options, context, requestId);
     return { ...response, error };
 };
 

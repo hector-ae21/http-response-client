@@ -83,6 +83,14 @@ const expected = {
     hono: ["errorHandler", "notFoundHandler"],
     fetch: ["errorResponse", "withErrors"],
     node: ["sendError", "withErrors"],
+    koa: ["errorHandler", "notFoundHandler"],
+    hapi: ["errorHandler", "httpErrors"],
+    h3: ["errorHandler", "withErrors"],
+    elysia: ["errorHandler"],
+    sveltekit: ["withErrors"],
+    lambda: ["withErrors"],
+    openapi: ["components", "errorResponses", "problemSchema"],
+    testing: ["assertProblem"],
     default: ["createError", "errors", "isHttpError", "middlewares"],
     middlewares: ["errorCatcher"],
     errors: classNames,
@@ -111,6 +119,14 @@ console.log(JSON.stringify({
         hono: names(adapters.hono),
         fetch: names(adapters.fetch),
         node: names(adapters.node),
+        koa: names(adapters.koa),
+        hapi: names(adapters.hapi),
+        h3: names(adapters.h3),
+        elysia: names(adapters.elysia),
+        sveltekit: names(adapters.sveltekit),
+        lambda: names(adapters.lambda),
+        openapi: names(adapters.openapi),
+        testing: names(adapters.testing),
         default: names(client),
         middlewares: names(client.middlewares),
         errors: names(client.errors),
@@ -120,7 +136,21 @@ console.log(JSON.stringify({
 }));
 `;
 
-const subpaths = ["fastify", "nest", "hono", "fetch", "node"];
+const subpaths = [
+    "fastify",
+    "nest",
+    "hono",
+    "fetch",
+    "node",
+    "koa",
+    "hapi",
+    "h3",
+    "elysia",
+    "sveltekit",
+    "lambda",
+    "openapi",
+    "testing",
+];
 
 const behaviour = {
     rendered: [404, "missing"],

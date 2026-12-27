@@ -29,6 +29,7 @@ export const optionSets = {
         }),
     },
     exposed: { expose: true },
+    identified: { requestId: () => "request-1" },
     mapped: {
         map: (value) =>
             value instanceof DuplicateKey ? new Conflict("Already exists") : undefined,
@@ -274,6 +275,15 @@ export const cases = [
         path: "/exposed",
         run: thrown(new Error("visible while developing")),
         check: (response) => problem(response, 500, { detail: "visible while developing" }),
+    },
+    {
+        name: "sends the request id",
+        options: "identified",
+        path: "/request-id",
+        run: () => {
+            throw new NotFound("missing");
+        },
+        check: (response) => problem(response, 404, { requestId: "request-1" }),
     },
     {
         name: "applies the map option",

@@ -49,6 +49,7 @@ export function bridge(handle) {
     return async (incoming, outgoing) => {
         const request = new Request(`http://${incoming.headers.host}${incoming.url}`, {
             method: incoming.method,
+            headers: incoming.headers,
         });
         const response = await handle(request);
         outgoing.statusCode = response.status;

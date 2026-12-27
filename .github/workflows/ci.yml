@@ -40,6 +40,10 @@ jobs:
         include:
           - target: fastify4
             node: 22
+          - target: koa2
+            node: 22
+          - target: h3v1
+            node: 22
           - target: nest10
             node: 22
           - target: nest11

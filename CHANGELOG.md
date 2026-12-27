@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.0] - 2026-12-27
+
+### Added
+
+- `http-response-client/koa`: `errorHandler` and `notFoundHandler` for Koa 2 and 3. Caught
+  values are still emitted as the `error` event of the application.
+- `http-response-client/hapi`: `httpErrors` plugin and `errorHandler` for hapi 21, with the
+  conversion of Boom responses.
+- `http-response-client/h3`: `errorHandler` and `withErrors` for h3 1 and 2.
+- `http-response-client/elysia`: `errorHandler` for Elysia 1, with failed validations listed in
+  an `errors` member.
+- `http-response-client/sveltekit`: `withErrors` for `+server` handlers of SvelteKit 2 and 3.
+- `http-response-client/lambda`: `withErrors` for API Gateway and load balancer events.
+- `http-response-client/openapi`: `problemSchema`, `errorResponses` and `components`.
+- `http-response-client/testing`: `assertProblem`.
+- The `requestId` option, sent as the `requestId` member, given to `onError` and format
+  functions, and read by the client into `remote.requestId`.
+
+### Changed
+
+- `requestId` is a reserved problem member: `extensions.requestId` is no longer sent.
+
 ## [2.3.0] - 2026-12-27
 
 ### Added

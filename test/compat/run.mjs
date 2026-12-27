@@ -15,6 +15,8 @@ const targets = JSON.parse(readFileSync(new URL("versions.json", import.meta.url
 const suites = {
     fastify: ["fastify.test.mjs", "contract/fastify.test.mjs"],
     nest: ["nest.test.mjs", "contract/nest.test.mjs"],
+    koa: ["koa.test.mjs", "contract/koa.test.mjs"],
+    h3: ["h3.test.mjs", "contract/h3.test.mjs"],
 };
 
 const shared = ["support", "contract/cases.mjs", "contract/run.mjs"];

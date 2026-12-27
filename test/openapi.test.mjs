@@ -1,0 +1,84 @@
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { Validator } from "@seriousme/openapi-schema-validator";
+import { defineErrors, renderError } from "http-response-client";
+import { components, errorResponses, problemSchema } from "http-response-client/openapi";
+
+const errors = defineErrors(
+    {
+        USER_NOT_FOUND: { status: 404, message: ({ id }) => `User ${id} does not exist` },
+        ORDER_NOT_FOUND: { status: 404, title: "No order", message: "There is no such order" },
+        OUT_OF_CREDIT: { status: 402, message: "Not enough credit" },
+    },
+    { type: (code) => `https://example.com/problems/${code}` },
+);
+
+const document = (openapi, responses, shared) => ({
+    openapi,
+    info: { title: "Test", version: "1.0.0" },
+    paths: { "/users": { get: { responses } } },
+    ...(shared && { components: shared }),
+});
+
+const validate = async (value) => {
+    const result = await new Validator().validate(structuredClone(value));
+    assert.ok(result.valid, JSON.stringify(result.errors));
+};
+
+describe("openapi", () => {
+    for (const [version, openapi] of [
+        ["3.1", "3.1.0"],
+        ["3.0", "3.0.3"],
+    ]) {
+        test(`is valid in an OpenAPI ${version} document`, async () => {
+            await validate(document(openapi, errorResponses(errors, { version })));
+            await validate(
+                document(
+                    openapi,
+                    errorResponses(errors, { version, ref: true }),
+                    components({ version }),
+                ),
+            );
+        });
+    }
+
+    test("groups the codes by status", () => {
+        const responses = errorResponses(errors, { params: { USER_NOT_FOUND: { id: "42" } } });
+        const found = responses[404].content["application/problem+json"].examples;
+
+        assert.deepEqual(Object.keys(responses), ["402", "404"]);
+        assert.equal(responses[404].description, "Not Found");
+        assert.deepEqual(Object.keys(found), ["USER_NOT_FOUND", "ORDER_NOT_FOUND"]);
+        assert.equal(found.ORDER_NOT_FOUND.value.title, "No order");
+    });
+
+    test("describes the documents that the handlers send", () => {
+        const params = { id: "42" };
+        const responses = errorResponses([errors.USER_NOT_FOUND], {
+            params: { USER_NOT_FOUND: params },
+        });
+        const example = responses[404].content["application/problem+json"].examples.USER_NOT_FOUND;
+        const sent = renderError(errors.USER_NOT_FOUND(params));
+
+        assert.deepEqual(example.value, JSON.parse(sent.body));
+    });
+
+    test("uses the default message of the status without params", () => {
+        const responses = errorResponses([errors.USER_NOT_FOUND]);
+        const example = responses[404].content["application/problem+json"].examples.USER_NOT_FOUND;
+
+        assert.equal(
+            example.value.detail,
+            "The requested resource could not be found but may be available in the future",
+        );
+        assert.equal(example.value.params, undefined);
+    });
+
+    test("names the members of the problem document", () => {
+        const names = Object.keys(problemSchema().properties);
+
+        for (const name of ["params", "details", "errors", "requestId", "code"]) {
+            assert.ok(names.includes(name), name);
+        }
+    });
+});

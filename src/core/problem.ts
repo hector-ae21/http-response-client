@@ -11,6 +11,7 @@ const reserved = new Set([
     "code",
     "details",
     "params",
+    "requestId",
 ]);
 
 const isSerializable = (value: unknown): boolean => {

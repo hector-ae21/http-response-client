@@ -10,6 +10,8 @@ export interface ErrorContext<Request = unknown> {
 export interface FormatContext<Request = unknown> extends ErrorContext<Request> {
     /** Whether the details of this error may be sent. */
     expose: boolean;
+    /** Value given by the requestId option, when it is valid. */
+    requestId?: string;
 }
 
 /** Response body produced by a format function. */
@@ -39,6 +41,8 @@ export type ErrorMapper<Request = unknown> = (
 export interface ErrorReport<Request = unknown> {
     error: HttpError;
     request?: Request;
+    /** Value given by the requestId option, when it is valid. */
+    requestId?: string;
 }
 
 /** Options shared by every error handler. */
@@ -51,6 +55,11 @@ export interface ErrorHandlerOptions<Request = unknown> {
     map?: ErrorMapper<Request> | readonly ErrorMapper<Request>[];
     /** Called once for each error. The response does not wait for it. */
     onError?: (original: unknown, report: ErrorReport<Request>) => unknown;
+    /**
+     * Identifier of the request, sent as the requestId member of the problem document. Up to 200
+     * visible ASCII characters; any other value, or a failure, leaves it out.
+     */
+    requestId?: (request: Request) => string | undefined;
 }
 
 /** Response of an error, ready to be written by an adapter. */

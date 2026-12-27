@@ -138,6 +138,38 @@ createServer(
 `withErrors` answers what the listener throws and what its promise rejects with.
 `sendError(response, error, options, request)` answers one error.
 
+### Other frameworks
+
+Each one takes the same options and answers the same problem document.
+
+| Framework | Setup | Import from `http-response-client/...` |
+| --- | --- | --- |
+| Koa | `app.use(errorHandler()); app.use(notFoundHandler());`, before any other middleware | `koa` |
+| hapi | `await server.register(httpErrors);`, or `server.ext("onPreResponse", errorHandler());` | `hapi` |
+| h3 | `new H3({ onError: errorHandler() })`; in h3 1, `createApp({ onError: errorHandler() })` | `h3` |
+| Elysia | `new Elysia().onError(errorHandler())`, before the routes | `elysia` |
+| SvelteKit | `export const GET = withErrors(async ({ params }) => ...);` in `+server.ts` | `sveltekit` |
+| AWS Lambda | `export const handler = withErrors(async (event) => ...);` | `lambda` |
+
+- **Koa**: every caught value is also emitted with
+  `app.emit("error", ...)`, as Koa does, so your listeners and the default logger, which skips
+  exposed errors and 404s, keep working. `notFoundHandler()` turns a 404 without a body into a
+  `NotFound`; it can also be registered after the routes. Errors raised after the middleware,
+  such as a failing body stream, are handled by Koa.
+- **hapi**: the plugin takes the handler options as its plugin options. Unknown routes, failed
+  validations and authentication errors are answered too, and the headers of a Boom error and
+  the CORS headers are kept. hapi still writes its own debug log of server errors.
+- **h3** logs unhandled errors itself unless the application is `silent`. h3 1 keeps only the
+  `cause` of a thrown error that has one, so `new NotFound("...", { cause })` answers 500 there:
+  wrap those handlers with `withErrors(handler, options)`, which also works in h3 2. The same
+  applies to Nitro 2, whose `errorHandler` file can `export default errorHandler();`.
+- **SvelteKit**: `redirect()` and a thrown `Response` work as before. `error(status, body)`
+  gives a problem document with the message as `detail`, hidden from 500 like any other error.
+  `context.request` is the request event.
+- **Lambda**: for API Gateway REST and HTTP APIs, function URLs and Application Load Balancers,
+  with asynchronous handlers. `context.request` is the event, and the response has the shape of
+  its kind. A load balancer without multi-value headers carries only the last `set-cookie`.
+
 There is a runnable example of each framework in [`examples/`](https://github.com/hector-ae21/http-response-client/tree/main/examples).
 
 ### Responses being prepared
@@ -145,7 +177,7 @@ There is a runnable example of each framework in [`examples/`](https://github.co
 Headers that would corrupt the error response, such as `Content-Encoding`, `Content-Length`,
 `ETag` or `Cache-Control`, are removed first. A 304 keeps the `ETag`, `Cache-Control`, `Expires`
 and `Last-Modified` of the route. If the response has already started, the error is reported to
-`onError`. In Express it is then passed to `next`; the Fastify, NestJS and `node:http` adapters
+`onError`. In Express it is then passed to `next`; the Fastify, NestJS, Koa, `node:http` and h3 1 adapters
 destroy the connection of an unfinished response.
 
 ### What each adapter converts
@@ -160,6 +192,14 @@ These conversions run after `map` and before the ones of [other libraries](#erro
 | `/nest` | `HttpException` | Same status and message; a message list is joined and kept in `details`; other members of a custom response go to `details` |
 | `/nest` on Fastify | Errors of Fastify | As `/fastify` |
 | `/hono` | `HTTPException` | Same status, message and cause; one built with its own `res` returns it |
+| `/hapi` | Boom responses | Same status and headers, message sent below 500 |
+| `/h3` | `H3Error`, `HTTPError` | Same status, message and headers; `data` goes to `details` |
+| `/h3` | Unknown route of h3 2 | 404 with the default message, without the URL |
+| `/elysia` | Failed validation | 422 with an `errors` member: `[{ detail, pointer, in }]` |
+| `/elysia` | Response that does not match its schema | Hidden 500 |
+| `/elysia` | `PARSE`, `INVALID_COOKIE_SIGNATURE`, `NOT_FOUND` | 400, 400 and 404 |
+| `/elysia` | Thrown `status(code, response)` | Same status; a text is the message, an object goes to `details` |
+| `/sveltekit` | `error(status, body)` | Same status, message and `code`; other members of the body as extensions |
 
 As everywhere, the message and details of a status of 500 or above are not sent. A validation
 failure of Fastify looks like this, with `pointer` written as in RFC 9457 and `in` naming the part
@@ -179,6 +219,12 @@ of the request (`body`, `querystring`, `params` or `headers`):
 | `/hono` | Hono 4, and Hono 5 on Node.js 22.12 or later |
 | `/fetch` | Node.js `Request` and `Response`; Next.js 16 route handlers |
 | `/node` | `node:http` |
+| `/koa` | Koa 2 and 3 |
+| `/hapi` | hapi 21 |
+| `/h3` | h3 1 and 2; h3 2 needs Node.js 20.19 or later; Nitro 2.14 |
+| `/elysia` | Elysia 1 on Node.js, with `app.handle` and `@elysiajs/node`; Bun is not tested |
+| `/sveltekit` | SvelteKit 2 and 3 |
+| `/lambda` | API Gateway 1.0 and 2.0 and load balancer events, not on AWS itself |
 
 NestJS 12 ships only ES modules: to `require` `/nest` with it, Node.js 20.19 or later is needed.
 
@@ -506,6 +552,123 @@ generic 500. The response does not wait for `onError`, and its failures are igno
 In TypeScript, give the type of the request of your framework to read all of it:
 `errorHandler<Request>({ ... })`. Without it, Express types it as `unknown` and the other adapters
 as the members they share with their framework, such as `url`.
+
+### Logging and tracing
+
+`onError` receives the original value and `{ error, request, requestId }`.
+
+```js
+import pino from "pino";
+
+const logger = pino();
+
+errorHandler({
+    onError: (original, { error, requestId }) => {
+        const level = error.status >= 500 ? "error" : "info";
+        logger[level]({ err: original, status: error.status, requestId }, "request failed");
+    },
+});
+```
+
+```js
+import * as Sentry from "@sentry/node";
+
+errorHandler({
+    onError: (original, { error, requestId }) => {
+        if (error.status < 500) return;
+        Sentry.captureException(original, { tags: { status: error.status, requestId } });
+    },
+});
+```
+
+```js
+import { SpanStatusCode, trace } from "@opentelemetry/api";
+
+errorHandler({
+    onError: (original, { error }) => {
+        const span = trace.getActiveSpan();
+        if (!span || error.status < 500) return;
+        span.recordException(original instanceof Error ? original : String(original));
+        span.setStatus({ code: SpanStatusCode.ERROR });
+    },
+});
+```
+
+## Request identifier
+
+`requestId` gives each problem document the identifier of its request, so that what a user
+reports can be found in your logs:
+
+```js
+errorHandler({ requestId: (request) => request.headers["x-request-id"] });
+```
+
+It is sent in the `requestId` member, also for hidden errors, and given to `onError` and to a
+format function; the classic format does not change. The value must be 1 to 200 visible ASCII
+characters, otherwise it is left out, as when the function fails. An identifier taken from a
+request header is chosen by the caller. On the client it is `error.remote.requestId`.
+`requestId` is a reserved member: an extension of that name is not sent.
+
+## OpenAPI
+
+`http-response-client/openapi` documents the errors of a catalog:
+
+```js
+import { defineErrors } from "http-response-client";
+import { components, errorResponses } from "http-response-client/openapi";
+
+const errors = defineErrors({
+    USER_NOT_FOUND: { status: 404, message: ({ id }) => `User ${id} does not exist` },
+    OUT_OF_CREDIT: { status: 402, message: "Not enough credit" },
+});
+
+const document = {
+    openapi: "3.1.0",
+    info: { title: "Users", version: "1.0.0" },
+    paths: {
+        "/users/{id}": {
+            get: {
+                responses: errorResponses(errors, {
+                    ref: true,
+                    params: { USER_NOT_FOUND: { id: "42" } },
+                }),
+            },
+        },
+    },
+    components: components(),
+};
+```
+
+There is one response for each status, with one example for each code. A message built from
+params uses the ones given in `params`, and the default message of the status without them.
+`ref` refers to the `Problem` schema of `components()`; without it each response carries the
+schema, which `problemSchema()` returns. Pass `version: "3.0"` for an OpenAPI 3.0 document. A
+list of entries, such as `[errors.USER_NOT_FOUND]`, documents only those.
+
+## Testing your API
+
+`assertProblem` checks a response of `fetch`, supertest, the `inject` of Fastify or hapi, or a
+Lambda result, with any test framework:
+
+```js
+import assert from "node:assert/strict";
+import { defineErrors } from "http-response-client";
+import { errorResponse } from "http-response-client/fetch";
+import { assertProblem } from "http-response-client/testing";
+
+const errors = defineErrors({
+    USER_NOT_FOUND: { status: 404, message: ({ id }) => `User ${id} does not exist` },
+});
+
+const response = errorResponse(errors.USER_NOT_FOUND({ id: "42" }));
+
+await assertProblem(response, errors.USER_NOT_FOUND);
+const error = await assertProblem(response, { status: 404, params: { id: "42" } });
+assert.equal(error.message, "User 42 does not exist");
+```
+
+The expected value is a status, a catalog entry or members of the problem document. It returns
+the error, and throws an `AssertionError` that lists each difference.
 
 ## Errors of other libraries
 

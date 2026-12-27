@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-12-27
+
+### Added
+
+- `defineErrors`: typed error catalogs whose params travel in the `params` member of the problem
+  document, with the types `ErrorCatalog` and `CatalogError`.
+- `http-response-client/client`, for browsers and Node.js: `ensureOk`, `parseError` and
+  `errorFromResponse` turn problem documents, classic, Nest and Fastify bodies back into errors,
+  with the response in their `remote` property.
+- `forward`, to pass on the 4xx error of another service.
+- The `params` error option and property.
+
+### Changed
+
+- `toHttpError` and `renderError` answer a hidden 502 for an error read from another service.
+- `params` is a reserved problem member: `extensions.params` is no longer sent.
+
+### Fixed
+
+- A 304 keeps the `ETag`, `Cache-Control`, `Expires` and `Last-Modified` headers of the route.
+- The Express handler removes the `Content-Length` of a half-prepared response.
+
 ## [2.1.0] - 2026-12-27
 
 ### Added

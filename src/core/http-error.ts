@@ -1,3 +1,4 @@
+import type { RemoteResponse } from "../types/client.js";
 import type {
     ErrorBody,
     ErrorObject,
@@ -67,6 +68,10 @@ export class HttpError extends Error {
     readonly instance?: string;
     /** Additional problem members. */
     readonly extensions?: Record<string, unknown>;
+    /** Values that describe this occurrence, sent only when the error is exposed. */
+    readonly params?: unknown;
+    /** Response of another service that the error was read from. Not enumerable. */
+    declare readonly remote?: RemoteResponse;
 
     /**
      * @param status - Status code. A value outside 300 to 599 becomes 500.
@@ -106,6 +111,7 @@ export class HttpError extends Error {
         this.title = init.title;
         this.instance = init.instance;
         this.extensions = init.extensions;
+        this.params = init.params;
     }
 
     /** Name and message of the error, whether it is exposed or not. */

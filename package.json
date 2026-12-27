@@ -1,14 +1,17 @@
 {
     "name": "http-response-client",
     "type": "module",
-    "version": "2.1.0",
-    "description": "HTTP error classes and an Express error handler that answers with RFC 9457 problem details without leaking server errors",
+    "version": "2.2.0",
+    "description": "HTTP errors for both sides of an API: typed error catalogs, an Express handler with RFC 9457 problem details and a fetch or axios client",
     "main": "lib/index.js",
     "types": "lib/index.d.ts",
     "typesVersions": {
         "*": {
             "express": [
                 "./lib/express/index.d.ts"
+            ],
+            "client": [
+                "./lib/client/index.d.ts"
             ]
         }
     },
@@ -41,6 +44,16 @@
             "require": {
                 "types": "./cjs/express/index.d.ts",
                 "default": "./cjs/express/index.js"
+            }
+        },
+        "./client": {
+            "import": {
+                "types": "./lib/client/index.d.ts",
+                "default": "./lib/client/index.js"
+            },
+            "require": {
+                "types": "./cjs/client/index.d.ts",
+                "default": "./cjs/client/index.js"
             }
         },
         "./package.json": "./package.json",
@@ -126,11 +139,11 @@
     "scripts": {
         "build": "node scripts/clean.mjs lib cjs && tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/cjs-package.mjs",
         "lint": "eslint src scripts",
-        "format": "prettier --write src test scripts .github package.json tsconfig.json tsconfig.cjs.json eslint.config.mjs .prettierrc.json",
-        "format:check": "prettier --check src test scripts .github package.json tsconfig.json tsconfig.cjs.json eslint.config.mjs .prettierrc.json",
-        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.cjs.json --noEmit",
-        "test": "node --test test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/package.test.mjs",
-        "coverage": "node --test --experimental-test-coverage test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/package.test.mjs",
+        "format": "prettier --write src test scripts .github package.json tsconfig.json tsconfig.cjs.json tsconfig.browser.json eslint.config.mjs .prettierrc.json",
+        "format:check": "prettier --check src test scripts .github package.json tsconfig.json tsconfig.cjs.json tsconfig.browser.json eslint.config.mjs .prettierrc.json",
+        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.cjs.json --noEmit && tsc -p tsconfig.browser.json",
+        "test": "node --test test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/package.test.mjs",
+        "coverage": "node --test --experimental-test-coverage test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/package.test.mjs",
         "verify": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run coverage"
     },
     "repository": {
@@ -145,6 +158,9 @@
         "rfc9457",
         "express",
         "error-handler",
+        "fetch",
+        "axios",
+        "client",
         "typescript",
         "api",
         "node"
@@ -156,6 +172,7 @@
         "@types/express": "^5.0.5",
         "@types/node": "^24.10.1",
         "@typescript-eslint/parser": "^8.77.0",
+        "axios": "^1.23.0",
         "eslint": "^9.39.5",
         "eslint-plugin-tsdoc": "^0.5.4",
         "express4": "npm:express@^4.22.3",

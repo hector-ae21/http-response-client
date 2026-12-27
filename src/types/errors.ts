@@ -32,6 +32,8 @@ export interface HttpErrorOptions {
     instance?: string;
     /** Additional problem members, sent only when the error is exposed. */
     extensions?: Record<string, unknown>;
+    /** Values that describe this occurrence, sent only when the error is exposed. */
+    params?: unknown;
     /** Value of the location header. */
     location?: string;
     /** Value of the retry-after header, in seconds or as a date. */
@@ -70,6 +72,7 @@ export interface ProblemDocument {
     instance?: string;
     code?: string;
     details?: unknown;
+    params?: unknown;
     [member: string]: unknown;
 }
 

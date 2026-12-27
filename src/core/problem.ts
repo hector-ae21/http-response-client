@@ -2,7 +2,16 @@ import type { ProblemDocument } from "../types/errors.js";
 import { definitions, unexpectedMessage } from "./definitions.js";
 import type { HttpError } from "./http-error.js";
 
-const reserved = new Set(["type", "title", "status", "detail", "instance", "code", "details"]);
+const reserved = new Set([
+    "type",
+    "title",
+    "status",
+    "detail",
+    "instance",
+    "code",
+    "details",
+    "params",
+]);
 
 const isSerializable = (value: unknown): boolean => {
     try {
@@ -22,7 +31,7 @@ const extensionMembers = (extensions: Record<string, unknown> | undefined): [str
 
 /**
  * Builds the public RFC 9457 document of an error. A hidden error keeps the default message of
- * its status and loses its details and extensions. Members that cannot be serialised are left
+ * its status and loses its details, params and extensions. Members that cannot be serialised are left
  * out.
  *
  * @param error - The error to describe.
@@ -44,7 +53,11 @@ export const toProblem = (
         ["code", error.code],
     ];
     if (expose) {
-        members.push(["details", error.details], ...extensionMembers(error.extensions));
+        members.push(
+            ["details", error.details],
+            ["params", error.params],
+            ...extensionMembers(error.extensions),
+        );
     }
     return Object.fromEntries(
         members.filter(([, value]) => isSerializable(value)),

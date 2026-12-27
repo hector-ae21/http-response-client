@@ -38,6 +38,7 @@ http-response-client/
 ├── src/
 │   ├── index.ts             # Main entry point
 │   ├── core/                # Errors, conversion and rendering; no Node.js APIs
+│   ├── client/              # Reads errors from responses; no Node.js APIs
 │   ├── express/             # Express adapter
 │   ├── types/               # Shared types
 │   ├── errors/              # Re-exports that keep the lib/errors paths
@@ -52,7 +53,7 @@ http-response-client/
 
 - TypeScript, ES modules, formatted with Prettier.
 - TSDoc comments only; shared types go in `src/types/`.
-- `src/core/` uses only web-standard APIs.
+- `src/core/` and `src/client/` use only web-standard APIs.
 
 ### Naming Conventions
 - Classes: PascalCase (e.g., `NotFound`)

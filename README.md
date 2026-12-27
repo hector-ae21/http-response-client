@@ -3,12 +3,13 @@
 [![npm version](https://img.shields.io/npm/v/http-response-client.svg)](https://www.npmjs.com/package/http-response-client)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-HTTP error classes and one Express error handler for your API.
+HTTP errors for both sides of an API: thrown on the server, recovered on the client.
 
 An API needs every failure to have the right status and a predictable body, and must not send
 the message of an internal error to the client. With this library you throw an error class, and
-the handler answers with an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem document.
-Messages of server errors and of unknown errors stay on the server.
+the Express handler answers with an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem
+document. Messages of server errors and of unknown errors stay on the server. The code that calls
+the API turns that response back into the same error, with `fetch`, axios or another client.
 
 ## Install
 
@@ -52,7 +53,212 @@ app.listen(3000);
 The handler works with Express 4 and 5. Express 5 also sends rejected promises to it; in
 Express 4, pass the errors of asynchronous code to `next` yourself. If the response has already
 started, the error is passed to the next handler. Otherwise, headers that would corrupt the
-error response, such as `Content-Encoding`, `ETag` or `Cache-Control`, are removed first.
+error response, such as `Content-Encoding`, `Content-Length`, `ETag` or `Cache-Control`, are
+removed first. A 304 keeps the `ETag`, `Cache-Control`, `Expires` and `Last-Modified` of the
+route.
+
+## Your own error catalog
+
+`defineErrors` declares the errors of your application once, in a file that the server and the
+client can share:
+
+```ts
+// errors.ts
+import { defineErrors } from "http-response-client";
+
+export const errors = defineErrors(
+    {
+        USER_NOT_FOUND: {
+            status: 404,
+            message: ({ id }: { id: string }) => `User ${id} does not exist`,
+        },
+        OUT_OF_CREDIT: { status: 402, message: "Not enough credit" },
+    },
+    { type: (code) => `https://example.com/problems/${code}` },
+);
+```
+
+```ts
+// server.ts
+import express from "express";
+import { errorHandler } from "http-response-client/express";
+import { errors } from "./errors.js";
+
+const app = express();
+
+app.get("/users/:id", (request) => {
+    throw errors.USER_NOT_FOUND({ id: request.params.id });
+});
+
+app.use(errorHandler());
+app.listen(3000);
+```
+
+`GET /users/42` answers `404`:
+
+```json
+{
+    "type": "https://example.com/problems/USER_NOT_FOUND",
+    "title": "Not Found",
+    "status": 404,
+    "detail": "User 42 does not exist",
+    "code": "USER_NOT_FOUND",
+    "params": { "id": "42" }
+}
+```
+
+TypeScript requires exactly the params of the message function: `errors.USER_NOT_FOUND()`, an
+unknown code or a param of another type do not compile. An error without params is created with
+`errors.OUT_OF_CREDIT()`. Both forms take the options of any error as last argument, such as
+`cause`, `details`, `headers` or `retryAfter`; code and status cannot be replaced.
+
+| Member of a definition | Effect |
+| --- | --- |
+| `status` | Required. From 300 to 599. |
+| `message` | Required. A string, or a function of one object of params. |
+| `title`, `type` | Members of the problem document. |
+| `headers` | Response headers. |
+| `params` | Type guard of the params, applied by `is`. |
+
+- The error is an instance of the class of its status: `instanceof NotFound` holds.
+- **The params are public.** They are sent in the `params` member so that the client can read
+  them: do not put private data in them.
+- Catalog errors are exposed whatever their status, 500 and above included. Pass
+  `{ expose: false }` to hide one.
+- A definition that is not valid makes `defineErrors` throw. A message function that throws gives
+  the default message of the status. Its parameter cannot have a default value.
+- The catalog is enumerable: each entry has `code`, `status` and `definition`.
+
+The types `ErrorCatalog` and `CatalogError` name a catalog and its errors:
+`CatalogError<typeof errors>`, or `CatalogError<typeof errors, "USER_NOT_FOUND">` for one code.
+
+## On the client
+
+`http-response-client/client` uses only web APIs, so it runs in browsers and in Node.js.
+`ensureOk` returns the response, or throws its error when the status is 400 or above:
+
+```ts
+// client.ts
+import { ensureOk } from "http-response-client/client";
+import { errors } from "./errors.js";
+
+try {
+    const response = await ensureOk(await fetch("http://localhost:3000/users/42"));
+    console.log(await response.json());
+} catch (error) {
+    if (!errors.USER_NOT_FOUND.is(error)) throw error;
+    console.log(`There is no user ${error.params.id}`);
+}
+```
+
+`is` matches by code and status, so it recognises the errors read from a response and those of
+another copy of the package. **Params received from a server are not trusted**: `is` only
+guarantees that `params` is an object when the definition has a message function with params or a
+guard. To check their members, give the definition a guard:
+
+```ts
+import { defineErrors } from "http-response-client";
+
+const hasId = (value: unknown): value is { id: string } =>
+    typeof (value as { id?: unknown }).id === "string";
+
+defineErrors({
+    USER_NOT_FOUND: {
+        status: 404,
+        message: ({ id }: { id: string }) => `User ${id} does not exist`,
+        params: hasId,
+    },
+});
+```
+
+| Function | Result |
+| --- | --- |
+| `ensureOk(response, options?)` | A promise of the same response, rejected with the error from 400 up. |
+| `parseError(response, options?)` | A promise of the error, or `undefined` below 400. |
+| `errorFromResponse({ status, headers, body, url }, options?)` | The error, or `undefined` below 400. |
+
+The error is an instance of the class of the status of the response, and has a `remote` property
+with `status`, `url`, `headers`, `body` and `retryAfter` in seconds. `remote` is not enumerable,
+and `headers` of the error stay empty. Reading an error consumes the body of the response, which
+remains in `remote.body`. A body is read up to 1 MiB, which the `maxBodySize` option changes; the
+rest of a stream is cancelled. A body already consumed or a stream that fails still gives an error
+of the right status.
+
+### axios
+
+`errorFromResponse` takes a response that was already received:
+
+```ts
+import axios from "axios";
+import { errorFromResponse } from "http-response-client/client";
+
+const api = axios.create({ baseURL: "http://localhost:3000" });
+
+api.interceptors.response.use(undefined, (error) => {
+    const { response } = error;
+    const httpError =
+        response &&
+        errorFromResponse({
+            status: response.status,
+            headers: response.headers,
+            body: response.data,
+            url: response.config.url,
+        });
+    throw httpError ?? error;
+});
+```
+
+### Bodies understood
+
+| Body | Read into the error |
+| --- | --- |
+| Problem document: `application/problem+json`, or JSON with a numeric `status` and `title` or `detail` | `detail` as message, `title`, `type`, `instance`, `code`, `details`, `params`; other members as `extensions` |
+| Nest: `{ statusCode, message, error }` | `message`; a list is joined and kept in `details` |
+| Fastify: `{ statusCode, code, error, message }` | `message`, `code` |
+| `{ name, message }`, as the classic format | `name`, `message` |
+| Anything else | Nothing: the default message of the status |
+
+The status of the response always wins over the one in the body. Members of another type are
+ignored, as are the `__proto__`, `constructor` and `prototype` keys.
+
+## Between services
+
+The error of another service is not the answer for your caller. When an error with `remote`
+reaches the handler, `toHttpError` or `renderError`, the response is a hidden `502 Bad Gateway`
+that keeps it as `cause`; `onError` receives the original. `forward` passes it on instead:
+
+```ts
+import express from "express";
+import { ensureOk, forward } from "http-response-client/client";
+import { errorHandler } from "http-response-client/express";
+import { errors } from "./errors.js";
+
+const app = express();
+
+app.get("/accounts/:id", async (request, response) => {
+    try {
+        const user = await ensureOk(await fetch(`http://localhost:3000/users/${request.params.id}`));
+        response.json(await user.json());
+    } catch (error) {
+        throw forward(error, { only: [errors.USER_NOT_FOUND] });
+    }
+});
+
+app.use(errorHandler({ onError: (original) => console.error(original) }));
+app.listen(3001);
+```
+
+- A 4xx error is copied without `remote`. Of the headers of the other service only `retry-after`
+  is kept.
+- `only` restricts what is passed on to catalog entries, codes and status codes.
+- 401 and 407 are passed on only when listed in `only`: the credentials that failed are those of
+  your service, not of your caller.
+- Everything else, 5xx errors included, becomes the 502.
+- A value that is not an error of another service is converted as `toHttpError` does.
+
+`forward` is exported by both `http-response-client` and `http-response-client/client`.
+`toProblem(error)` and `JSON.stringify(error)` describe the error as it is, so do not send them
+for an error with `remote`.
 
 ## Throwing errors
 
@@ -91,6 +297,7 @@ was given, plus `response` (`{ name, message }`) and `toObject()` (`{ status, re
 | `expose` | Whether message, details and extensions are sent. |
 | `type`, `title`, `instance` | Members of the problem document. |
 | `extensions` | Additional members of the problem document, sent only when the error is exposed. |
+| `params` | `params` member of the problem document, sent only when the error is exposed. |
 | `location` | `Location` header. |
 | `retryAfter` | `Retry-After` header, from seconds or a `Date`. |
 | `allow` | `Allow` header, from a list of methods. |
@@ -106,9 +313,11 @@ createError(302, { location: "/login" });
 
 ## What is sent and what is hidden
 
-| Error | Message, details and extensions |
+| Error | Message, details, params and extensions |
 | --- | --- |
 | Status below 500 | Sent |
+| Error of a catalog | Sent, whatever the status |
+| Error read from another service | Answered as a hidden 502 |
 | Status 500 or above | Hidden: `detail` is the default message of the status |
 | Anything that is not an HTTP error | Answered as a hidden 500 |
 

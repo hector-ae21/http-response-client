@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const typeCases = readFileSync(new URL("types/catalog.mts", import.meta.url), "utf8");
+
 const root = fileURLToPath(new URL("..", import.meta.url));
 const { devDependencies } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 
@@ -67,12 +69,15 @@ const expected = {
         "HttpError",
         "createError",
         "default",
+        "defineErrors",
+        "forward",
         "isHttpError",
         "renderError",
         "toHttpError",
         "toProblem",
     ].sort(),
     express: ["errorHandler", "notFoundHandler"],
+    client: ["ensureOk", "errorFromResponse", "forward", "parseError"],
     default: ["createError", "errors", "isHttpError", "middlewares"],
     middlewares: ["errorCatcher"],
     errors: classNames,
@@ -95,6 +100,7 @@ console.log(JSON.stringify({
     names: {
         module: names(library),
         express: names(adapter),
+        client: names(consumer),
         default: names(client),
         middlewares: names(client.middlewares),
         errors: names(client.errors),
@@ -198,11 +204,15 @@ export const status: number = new client.errors.NotFound().status;
 const commonTyped = `
 import library = require("http-response-client");
 import adapter = require("http-response-client/express");
+import consumer = require("http-response-client/client");
 
 export const error: library.HttpError = new library.NotFound("missing");
 export const status: number = new library.default.errors.NotFound({ msg: "x" }).status;
 export const handler = adapter.errorHandler();
 export const fallback = adapter.notFoundHandler();
+export const errors = library.defineErrors({ MISSING: { status: 404, message: "Missing" } });
+export const known = (value: unknown): boolean => errors.MISSING.is(value);
+export const check = consumer.ensureOk;
 `;
 
 let directory;
@@ -252,7 +262,7 @@ after(() => {
 test("can be loaded with import", () => {
     const result = script(
         "import.mjs",
-        `import * as library from "http-response-client";\nimport * as adapter from "http-response-client/express";\n${inspect}`,
+        `import * as library from "http-response-client";\nimport * as adapter from "http-response-client/express";\nimport * as consumer from "http-response-client/client";\n${inspect}`,
     );
     assert.deepEqual(result, behaviour);
 });
@@ -260,7 +270,7 @@ test("can be loaded with import", () => {
 test("can be loaded with require", () => {
     const result = script(
         "require.cjs",
-        `const library = require("http-response-client");\nconst adapter = require("http-response-client/express");\n(async () => {${inspect}})();`,
+        `const library = require("http-response-client");\nconst adapter = require("http-response-client/express");\nconst consumer = require("http-response-client/client");\n(async () => {${inspect}})();`,
     );
     assert.deepEqual(result, behaviour);
 });
@@ -332,8 +342,9 @@ for (const [moduleResolution, module] of [
 ]) {
     for (const libraries of ["true", "false"]) {
         test(`type-checks with ${moduleResolution} resolution and skipLibCheck ${libraries}`, () => {
-            const files = ["types.mts", "deep.mts"];
+            const files = ["types.mts", "deep.mts", "catalog.mts"];
             writeFileSync(join(directory, "types.mts"), typed);
+            writeFileSync(join(directory, "catalog.mts"), typeCases);
             writeFileSync(join(directory, "deep.mts"), deepTyped);
             if (moduleResolution === "nodenext") {
                 writeFileSync(join(directory, "common.cts"), commonTyped);
@@ -365,6 +376,7 @@ for (const libraries of ["true", "false"]) {
     test(`type-checks with node10 resolution and skipLibCheck ${libraries}`, () => {
         writeFileSync(join(directory, "node10.ts"), node10Typed);
         writeFileSync(join(directory, "node10-deep.ts"), deepTyped);
+        writeFileSync(join(directory, "node10-catalog.ts"), typeCases);
         node([
             join("node_modules", "typescript", "bin", "tsc"),
             "--noEmit",
@@ -380,6 +392,7 @@ for (const libraries of ["true", "false"]) {
             "--esModuleInterop",
             "node10.ts",
             "node10-deep.ts",
+            "node10-catalog.ts",
         ]);
     });
 }

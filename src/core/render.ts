@@ -43,7 +43,7 @@ export const resolveError = <Request>(
     try {
         for (const map of [options.map ?? []].flat()) {
             const mapped = synchronous(map(value, context));
-            if (isHttpError(mapped)) return mapped;
+            if (isHttpError(mapped)) return toHttpError(mapped);
         }
     } catch (failure) {
         return new InternalServerError({ cause: failure });

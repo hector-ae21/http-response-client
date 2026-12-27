@@ -11,7 +11,7 @@ class BadGateway extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The server received an invalid response from the upstream server", ...restConfig } = config || {};
         super(502, { name: "BadGateway", msg, ...restConfig });
     }

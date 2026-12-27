@@ -11,7 +11,7 @@ class PermanentRedirect extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The resource has been permanently moved to another location", ...restConfig } = config || {};
         super(308, { name: "PermanentRedirect", msg, ...restConfig });
     }

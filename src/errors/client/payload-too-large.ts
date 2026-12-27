@@ -11,7 +11,7 @@ class PayloadTooLarge extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The request is larger than the server is willing or able to process", ...restConfig } = config || {};
         super(413, { name: "PayloadTooLarge", msg, ...restConfig });
     }

@@ -11,7 +11,7 @@ class MisdirectedRequest extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The server is unable to produce a response due to a misdirected request", ...restConfig } = config || {};
         super(421, { name: "MisdirectedRequest", msg, ...restConfig });
     }

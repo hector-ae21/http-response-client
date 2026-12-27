@@ -11,7 +11,7 @@ class NetworkAuthenticationRequired extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The client needs to authenticate to gain network access", ...restConfig } = config || {};
         super(511, { name: "NetworkAuthenticationRequired", msg, ...restConfig });
     }

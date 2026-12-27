@@ -11,7 +11,7 @@ class ExpectationFailed extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The server cannot meet the requirements of the Expect request-header field", ...restConfig } = config || {};
         super(417, { name: "ExpectationFailed", msg, ...restConfig });
     }

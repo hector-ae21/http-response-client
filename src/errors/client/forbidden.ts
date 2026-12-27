@@ -11,7 +11,7 @@ class Forbidden extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The client is not authorized to access the requested resource", ...restConfig } = config || {};
         super(403, { name: "Forbidden", msg, ...restConfig });
     }

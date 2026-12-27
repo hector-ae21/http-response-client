@@ -11,7 +11,7 @@ class NotAcceptable extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The requested resource is capable of generating only content not acceptable according to the Accept headers sent in the request", ...restConfig } = config || {};
         super(406, { name: "NotAcceptable", msg, ...restConfig });
     }

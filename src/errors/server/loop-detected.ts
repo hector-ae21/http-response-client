@@ -11,7 +11,7 @@ class LoopDetected extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The server detected an infinite loop while processing the request", ...restConfig } = config || {};
         super(508, { name: "LoopDetected", msg, ...restConfig });
     }

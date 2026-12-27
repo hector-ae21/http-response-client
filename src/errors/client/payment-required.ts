@@ -11,7 +11,7 @@ class PaymentRequired extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "Payment is required to access the requested resource", ...restConfig } = config || {};
         super(402, { name: "PaymentRequired", msg, ...restConfig });
     }

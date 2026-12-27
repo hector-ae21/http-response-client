@@ -14,6 +14,8 @@ import {
 } from "http-response-client/hono";
 import { HttpErrorFilter, HttpErrorsModule } from "http-response-client/nest";
 import { errorResponse, withErrors as fetchErrors } from "http-response-client/fetch";
+import { translator } from "http-response-client/i18n";
+import { prismaErrors } from "http-response-client/prisma";
 import { sendError, withErrors as nodeErrors } from "http-response-client/node";
 
 const shared: ErrorHandlerOptions = { format: "classic" };
@@ -61,3 +63,15 @@ createServer(
     }),
 );
 createServer((request, response) => sendError(response, new Error(), shared, request));
+
+const translate = translator({ es: { "404": "No encontrado" } });
+app5.setErrorHandler(
+    fastifyErrors({ translate, map: prismaErrors(), onError: (_o, { request }) => request?.url }),
+);
+hono4.onError(honoErrors({ translate, onError: (_o, { request }) => request?.path }));
+createServer(
+    nodeErrors((_request, response) => response.end(), {
+        translate,
+        onError: (_original, { request }) => request?.url,
+    }),
+);

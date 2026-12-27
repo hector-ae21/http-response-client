@@ -4,6 +4,7 @@ export interface ExpressResponse {
     statusCode: number;
     setHeader(name: string, value: number | string | string[]): unknown;
     removeHeader(name: string): unknown;
+    getHeader?(name: string): unknown;
     end(body?: string): unknown;
 }
 

@@ -6,15 +6,13 @@ import { runInNewContext } from "node:vm";
 import createHttpError from "http-errors";
 import Boom from "@hapi/boom";
 import olderCopy from "http-response-client-2.0.4";
-import client, * as library from "../lib/index.js";
-import NotFoundDeep from "../lib/errors/client/not-found.js";
-import DefaultDeep from "../lib/errors/default-error.js";
-import UnusedDeep from "../lib/errors/redirects/unused.js";
+import * as previousCopy from "http-response-client-2.4";
+import * as library from "../dist/esm/index.js";
+import { errorFromResponse } from "../dist/esm/client/index.js";
 
 const {
     BadGateway,
     BadRequest,
-    DefaultError,
     HttpError,
     InternalServerError,
     NotFound,
@@ -30,28 +28,29 @@ const marker = "s3cr3t-marker-9f2c";
 const notFoundMessage =
     "The requested resource could not be found but may be available in the future";
 
-const classes = Object.keys(client.errors).map((name) => [name, library[name]]);
+const classes = Object.entries(library).filter(
+    ([, value]) => typeof value === "function" && typeof value.status === "number",
+);
+const firstCopy = createRequire(import.meta.url)("http-response-client-1").default;
 
 const sent = (result) =>
     JSON.stringify([result.status, result.headers, result.body === null ? null : result.body]);
 
 test("exports every class by name", () => {
     for (const [name, ErrorClass] of classes) {
-        assert.equal(ErrorClass, client.errors[name]);
         assert.equal(ErrorClass.name, name);
+        assert.equal(new ErrorClass().name, name);
     }
 });
 
 for (const [exported, ErrorClass] of classes) {
     test(`${exported} accepts both constructor forms`, () => {
         const positional = new ErrorClass("first", { code: "A" });
-        const named = new ErrorClass({ msg: "second", code: "B" });
-        const synonym = new ErrorClass({ message: "third" });
+        const named = new ErrorClass({ message: "second", code: "B" });
         const bare = new ErrorClass(undefined, { code: "C" });
 
         assert.deepEqual([positional.message, positional.code], ["first", "A"]);
         assert.deepEqual([named.message, named.code], ["second", "B"]);
-        assert.equal(synonym.message, "third");
         assert.deepEqual([bare.message, bare.code], [new ErrorClass().message, "C"]);
         assert.ok(positional instanceof ErrorClass && positional instanceof HttpError);
         assert.equal(positional.status, ErrorClass.status);
@@ -61,10 +60,10 @@ for (const [exported, ErrorClass] of classes) {
 }
 
 test("names every constructor after its export, in both builds", () => {
-    const required = createRequire(import.meta.url)("../cjs/index.js");
+    const required = createRequire(import.meta.url)("../dist/cjs/index.js");
 
     for (const build of [library, required]) {
-        for (const name of Object.keys(build.default.errors)) {
+        for (const [name] of classes) {
             const ErrorClass = build[name];
             assert.equal(ErrorClass.name, name);
             assert.equal(new ErrorClass().constructor.name, name);
@@ -74,33 +73,60 @@ test("names every constructor after its export, in both builds", () => {
 });
 
 test("keeps one class per status within a module format", () => {
-    assert.equal(NotFoundDeep, NotFound);
-    assert.equal(DefaultDeep, HttpError);
-    assert.equal(DefaultError, HttpError);
-    assert.ok(createError(404) instanceof NotFoundDeep);
+    assert.ok(createError(404) instanceof NotFound);
     assert.equal(new NotFound() instanceof BadRequest, false);
-    assert.equal(new UnusedDeep().status, 306);
-    assert.equal(createError(306).constructor, UnusedDeep);
 });
 
 test("builds errors from the base class and createError", () => {
-    assert.deepEqual(new HttpError(404).response, {
-        name: "DefaultError",
-        message: "An unexpected error occurred",
-    });
+    const base = new HttpError(404);
+    assert.deepEqual([base.name, base.message], ["HttpError", "An unexpected error occurred"]);
     assert.equal(new HttpError().status, 500);
     assert.equal(new HttpError(409, "taken").message, "taken");
-    assert.equal(new HttpError(409, { msg: "taken", name: "Taken" }).name, "Taken");
-    assert.deepEqual(createError(499).response, {
-        name: "DefaultError",
-        message: "An unexpected error occurred",
-    });
+    assert.equal(new HttpError(409, { message: "taken", name: "Taken" }).name, "Taken");
+    for (const status of [306, 499]) {
+        const error = createError(status);
+        assert.equal(error.constructor, HttpError);
+        assert.deepEqual(
+            [error.status, error.name, error.message],
+            [status, "HttpError", "An unexpected error occurred"],
+        );
+    }
     assert.equal(createError(404).name, "NotFound");
     assert.equal(createError(404).message, notFoundMessage);
     assert.equal(createError(404, { name: "Custom" }).name, "Custom");
     assert.ok(createError(404, { name: "Custom" }) instanceof NotFound);
     assert.equal(createError(404, "gone", { code: "X" }).code, "X");
     assert.equal(createError(425).name, "TooEarly");
+});
+
+test("takes an Error given as options for the cause, without its message", () => {
+    const failure = Object.assign(new TypeError(marker), {
+        code: marker,
+        details: marker,
+        headers: { "x-secret": marker },
+        expose: true,
+    });
+    const elsewhere = runInNewContext(`new Error("elsewhere")`);
+    const errors = [
+        new BadRequest(failure),
+        new BadRequest(undefined, failure),
+        new HttpError(500, failure),
+        createError(500, failure),
+        createError(400, "text", failure),
+        library.defineErrors({ BROKEN: { status: 409, message: "Broken" } }).BROKEN(failure),
+    ];
+
+    for (const error of errors) {
+        assert.equal(error.cause, failure);
+        assert.equal(error.details, undefined);
+        assert.deepEqual(error.headers, {});
+        assert.notEqual(error.code, marker);
+        assert.ok(!sent(renderError(error)).includes(marker));
+    }
+    assert.equal(new BadRequest(failure).message, new BadRequest().message);
+    assert.equal(new BadRequest(failure).name, "BadRequest");
+    assert.equal(new BadRequest(failure, { code: "X" }).code, "X");
+    assert.equal(new BadRequest(elsewhere).cause, elsewhere);
 });
 
 test("turns an invalid status into 500", () => {
@@ -110,14 +136,15 @@ test("turns an invalid status into 500", () => {
     }
 });
 
-test("keeps the response and toObject output", () => {
+test("has no response, toObject or msg", () => {
     const error = new NotFound({ msg: "missing" });
 
-    assert.deepEqual(error.response, { name: "NotFound", message: "missing" });
-    assert.deepEqual(error.toObject(), {
-        status: 404,
-        res: { name: "NotFound", message: "missing" },
-    });
+    assert.equal(error.response, undefined);
+    assert.equal(error.toObject, undefined);
+    assert.equal(error.message, notFoundMessage);
+    assert.equal(library.default, undefined);
+    assert.equal(library.DefaultError, undefined);
+    assert.equal(library.Unused, undefined);
 });
 
 test("shows the name in the stack without making it enumerable", () => {
@@ -236,18 +263,60 @@ test("converts errors of this library to themselves", () => {
     assert.equal(toHttpError(error), error);
 });
 
-test("converts errors of an older copy of the library", () => {
-    const original = new olderCopy.errors.NotFound({ msg: "old" });
-    const error = toHttpError(original);
+for (const [version, older] of [
+    ["1.x", firstCopy],
+    ["2.0.x", olderCopy],
+]) {
+    test(`converts errors of a ${version} copy of the library`, () => {
+        const original = new older.errors.NotFound({ msg: "old" });
+        const error = toHttpError(original);
 
-    assert.ok(error instanceof NotFound);
-    assert.deepEqual(error.response, { name: "NotFound", message: "old" });
-    assert.equal(error.cause, original);
-    assert.equal(toHttpError(olderCopy.createError(500, { msg: marker })).expose, false);
-    assert.deepEqual(toHttpError(olderCopy.createError(404, { name: "Mine" })).response, {
-        name: "Mine",
-        message: "An unexpected error occurred",
+        assert.equal(isHttpError(original), false);
+        assert.ok(error instanceof NotFound);
+        assert.deepEqual([error.name, error.message], ["NotFound", "old"]);
+        assert.equal(error.cause, original);
+        assert.equal(toHttpError(older.createError(500, { msg: marker })).expose, false);
+        assert.ok(!renderError(older.createError(500, { msg: marker })).body.includes(marker));
+        const custom = toHttpError(older.createError(404, { name: "Mine" }));
+        assert.deepEqual([custom.name, custom.message], ["Mine", "An unexpected error occurred"]);
+        const limited = toHttpError(new older.errors.TooManyRequests({ msg: "slow" }));
+        assert.ok(limited instanceof library.TooManyRequests);
     });
+}
+
+test("recognises the errors of a 2.x copy by their brand", () => {
+    const original = new previousCopy.NotFound("old", { code: "NO_USER" });
+
+    assert.equal(isHttpError(original), true);
+    assert.equal(toHttpError(original), original);
+    assert.equal(JSON.parse(renderError(original).body).detail, "old");
+    assert.deepEqual(JSON.parse(renderError(original, { format: "classic" }).body), {
+        name: "NotFound",
+        message: "old",
+    });
+    assert.ok(!renderError(new previousCopy.InternalServerError(marker)).body.includes(marker));
+});
+
+test("reads the errors that a 2.x server sends, by status and code", () => {
+    const declare = (build) =>
+        build.defineErrors({ SLOW_DOWN: { status: 429, message: "Slow down" } });
+    const errors = declare(library);
+
+    for (const [ErrorClass, sentBy] of [
+        [library.ImATeapot, new previousCopy.ImATeapot()],
+        [library.UpgradeRequired, new previousCopy.UpgradeRequired()],
+        [library.TooManyRequests, new previousCopy.TooManyRequests()],
+    ]) {
+        for (const format of ["problem", "classic"]) {
+            const response = previousCopy.renderError(sentBy, { format });
+            const error = errorFromResponse(response);
+            assert.ok(error instanceof ErrorClass, format);
+            assert.equal(error.status, ErrorClass.status);
+            assert.equal(error.message, sentBy.message);
+        }
+    }
+    const response = previousCopy.renderError(declare(previousCopy).SLOW_DOWN());
+    assert.equal(errors.SLOW_DOWN.is(errorFromResponse(response)), true);
 });
 
 test("converts http-errors", () => {
@@ -596,7 +665,7 @@ test("sends a 304 without a body", () => {
 });
 
 test("renders with require too", () => {
-    const required = createRequire(import.meta.url)("../cjs/index.js");
+    const required = createRequire(import.meta.url)("../dist/cjs/index.js");
     const result = required.renderError(new required.NotFound("missing"));
 
     assert.equal(JSON.parse(result.body).detail, "missing");

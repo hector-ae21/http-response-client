@@ -57,7 +57,7 @@ const fromStatus = (value: Record<string, unknown>): HttpError | undefined => {
     const { code, response } = value;
     if (typeof code !== "number" || !(code >= 300 && code <= 599)) return undefined;
     return createError(code, {
-        msg: text(response),
+        message: text(response),
         details: isRecord(response) ? response : undefined,
         cause: value,
     });
@@ -66,7 +66,7 @@ const fromStatus = (value: Record<string, unknown>): HttpError | undefined => {
 const fromValidation = (value: Record<string, unknown>): HttpError => {
     const location = text(value.type);
     const message = text(value.message);
-    if (location === "response") return new InternalServerError({ msg: message, cause: value });
+    if (location === "response") return new InternalServerError({ message, cause: value });
     const errors = failures(value)
         .slice(0, maxIssues)
         .map((failure) => {
@@ -87,17 +87,17 @@ const fromElysiaError = (value: unknown): HttpError | undefined => {
     }
     if (code === "PARSE" && status === 400 && hasOnly(value, ["code", "status", "cause"])) {
         return new BadRequest({
-            msg: message === "Bad Request" ? undefined : message,
+            message: message === "Bad Request" ? undefined : message,
             code,
             cause: value,
         });
     }
     if (code === "INVALID_COOKIE_SIGNATURE" && status === 400 && "key" in value) {
-        return new BadRequest({ msg: message, code, cause: value });
+        return new BadRequest({ message, code, cause: value });
     }
     if (code === "NOT_FOUND" && status === 404 && hasOnly(value, ["code", "status", "cause"])) {
         return createError(404, {
-            msg: message === "NOT_FOUND" ? undefined : message,
+            message: message === "NOT_FOUND" ? undefined : message,
             cause: value,
         });
     }

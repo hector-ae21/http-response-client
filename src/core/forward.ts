@@ -34,7 +34,7 @@ export const forward = (error: unknown, options: ForwardOptions = {}): HttpError
     if (!passes) return toHttpError(error);
     return createError(status, {
         name: error.name,
-        msg: error.message,
+        message: error.message,
         code: error.code,
         details: error.details,
         params: error.params,

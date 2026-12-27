@@ -3,6 +3,6 @@
     "compilerOptions": {
         "module": "CommonJS",
         "moduleResolution": "Node10",
-        "outDir": "cjs"
+        "outDir": "dist/cjs"
     }
 }

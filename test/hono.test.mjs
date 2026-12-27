@@ -6,8 +6,8 @@ import { HTTPException as HTTPException4 } from "hono/http-exception";
 import { Hono as Hono5 } from "hono5";
 import { cors as cors5 } from "hono5/cors";
 import { HTTPException as HTTPException5 } from "hono5/http-exception";
-import { NotFound, Unauthorized } from "../lib/index.js";
-import { errorHandler, notFoundHandler } from "../lib/hono/index.js";
+import { NotFound, Unauthorized } from "../dist/esm/index.js";
+import { errorHandler, notFoundHandler } from "../dist/esm/hono/index.js";
 
 const marker = "s3cr3t-marker-9f2c";
 

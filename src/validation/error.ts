@@ -39,7 +39,7 @@ export const buildValidationError = (
         .slice(0, limit)
         .map(({ message, path }) => validationIssue(message, pointerOf(path), options.in));
     return createError(status === 400 ? 400 : 422, {
-        msg: "Validation failed",
+        message: "Validation failed",
         code,
         cause,
         extensions: { errors },

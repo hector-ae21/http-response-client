@@ -19,7 +19,7 @@ const fromOlderCopy = (value: Foreign): HttpError | undefined => {
     if (typeof response?.name !== "string") return undefined;
     return createError(value.status, {
         name: response.name,
-        msg: typeof response.message === "string" ? response.message : undefined,
+        message: typeof response.message === "string" ? response.message : undefined,
         cause: value,
     });
 };
@@ -30,7 +30,7 @@ const fromHttpErrors = (value: Foreign): HttpError | undefined => {
         return undefined;
     }
     return createError(status, {
-        msg: text(value.message),
+        message: text(value.message),
         expose: value.expose,
         headers: value.headers as HttpErrorOptions["headers"],
         code: value.expose ? text(value.code) : undefined,
@@ -45,7 +45,7 @@ const fromBoom = (value: Foreign): HttpError | undefined => {
     if (isUpstreamError(value)) return new BadGateway({ cause: value });
     const payload = output?.payload as Foreign | undefined;
     return createError(status, {
-        msg: text(status < 500 ? payload?.message : value.message),
+        message: text(status < 500 ? payload?.message : value.message),
         headers: output?.headers as HttpErrorOptions["headers"],
         cause: value,
     });
@@ -60,7 +60,7 @@ const convert = (value: unknown): HttpError | undefined => {
         return new BadRequest({ cause: value });
     }
     if (isError(value)) {
-        return new InternalServerError({ msg: text(value.message), cause: value });
+        return new InternalServerError({ message: text(value.message), cause: value });
     }
     return undefined;
 };

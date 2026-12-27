@@ -1,65 +1,65 @@
 {
     "name": "http-response-client",
     "type": "module",
-    "version": "2.5.0",
+    "version": "3.0.0",
     "description": "HTTP errors for both sides of an API: typed error catalogs, RFC 9457 problem details handlers for Express, Fastify, NestJS, Hono, Koa, hapi and more, and a fetch or axios client",
-    "main": "lib/index.js",
-    "types": "lib/index.d.ts",
+    "main": "dist/esm/index.js",
+    "types": "dist/esm/index.d.ts",
     "typesVersions": {
         "*": {
             "express": [
-                "./lib/express/index.d.ts"
+                "./dist/esm/express/index.d.ts"
             ],
             "client": [
-                "./lib/client/index.d.ts"
+                "./dist/esm/client/index.d.ts"
             ],
             "fastify": [
-                "./lib/fastify/index.d.ts"
+                "./dist/esm/fastify/index.d.ts"
             ],
             "nest": [
-                "./lib/nest/index.d.ts"
+                "./dist/esm/nest/index.d.ts"
             ],
             "hono": [
-                "./lib/hono/index.d.ts"
+                "./dist/esm/hono/index.d.ts"
             ],
             "fetch": [
-                "./lib/fetch/index.d.ts"
+                "./dist/esm/fetch/index.d.ts"
             ],
             "node": [
-                "./lib/node/index.d.ts"
+                "./dist/esm/node/index.d.ts"
             ],
             "koa": [
-                "./lib/koa/index.d.ts"
+                "./dist/esm/koa/index.d.ts"
             ],
             "hapi": [
-                "./lib/hapi/index.d.ts"
+                "./dist/esm/hapi/index.d.ts"
             ],
             "h3": [
-                "./lib/h3/index.d.ts"
+                "./dist/esm/h3/index.d.ts"
             ],
             "elysia": [
-                "./lib/elysia/index.d.ts"
+                "./dist/esm/elysia/index.d.ts"
             ],
             "sveltekit": [
-                "./lib/sveltekit/index.d.ts"
+                "./dist/esm/sveltekit/index.d.ts"
             ],
             "lambda": [
-                "./lib/lambda/index.d.ts"
+                "./dist/esm/lambda/index.d.ts"
             ],
             "openapi": [
-                "./lib/openapi/index.d.ts"
+                "./dist/esm/openapi/index.d.ts"
             ],
             "testing": [
-                "./lib/testing/index.d.ts"
+                "./dist/esm/testing/index.d.ts"
             ],
             "validation": [
-                "./lib/validation/index.d.ts"
+                "./dist/esm/validation/index.d.ts"
             ],
             "prisma": [
-                "./lib/prisma/index.d.ts"
+                "./dist/esm/prisma/index.d.ts"
             ],
             "i18n": [
-                "./lib/i18n/index.d.ts"
+                "./dist/esm/i18n/index.d.ts"
             ]
         }
     },
@@ -68,290 +68,211 @@
         "node": ">=20"
     },
     "files": [
-        "lib",
-        "cjs",
-        "types",
-        "CHANGELOG.md"
+        "dist",
+        "CHANGELOG.md",
+        "MIGRATION.md"
     ],
     "exports": {
         ".": {
             "import": {
-                "types": "./lib/index.d.ts",
-                "default": "./lib/index.js"
+                "types": "./dist/esm/index.d.ts",
+                "default": "./dist/esm/index.js"
             },
             "require": {
-                "types": "./cjs/index.d.ts",
-                "default": "./cjs/index.js"
+                "types": "./dist/cjs/index.d.ts",
+                "default": "./dist/cjs/index.js"
             }
         },
         "./express": {
             "import": {
-                "types": "./lib/express/index.d.ts",
-                "default": "./lib/express/index.js"
+                "types": "./dist/esm/express/index.d.ts",
+                "default": "./dist/esm/express/index.js"
             },
             "require": {
-                "types": "./cjs/express/index.d.ts",
-                "default": "./cjs/express/index.js"
+                "types": "./dist/cjs/express/index.d.ts",
+                "default": "./dist/cjs/express/index.js"
             }
         },
         "./client": {
             "import": {
-                "types": "./lib/client/index.d.ts",
-                "default": "./lib/client/index.js"
+                "types": "./dist/esm/client/index.d.ts",
+                "default": "./dist/esm/client/index.js"
             },
             "require": {
-                "types": "./cjs/client/index.d.ts",
-                "default": "./cjs/client/index.js"
+                "types": "./dist/cjs/client/index.d.ts",
+                "default": "./dist/cjs/client/index.js"
             }
         },
         "./fastify": {
             "import": {
-                "types": "./lib/fastify/index.d.ts",
-                "default": "./lib/fastify/index.js"
+                "types": "./dist/esm/fastify/index.d.ts",
+                "default": "./dist/esm/fastify/index.js"
             },
             "require": {
-                "types": "./cjs/fastify/index.d.ts",
-                "default": "./cjs/fastify/index.js"
+                "types": "./dist/cjs/fastify/index.d.ts",
+                "default": "./dist/cjs/fastify/index.js"
             }
         },
         "./nest": {
             "import": {
-                "types": "./lib/nest/index.d.ts",
-                "default": "./lib/nest/index.js"
+                "types": "./dist/esm/nest/index.d.ts",
+                "default": "./dist/esm/nest/index.js"
             },
             "require": {
-                "types": "./cjs/nest/index.d.ts",
-                "default": "./cjs/nest/index.js"
+                "types": "./dist/cjs/nest/index.d.ts",
+                "default": "./dist/cjs/nest/index.js"
             }
         },
         "./hono": {
             "import": {
-                "types": "./lib/hono/index.d.ts",
-                "default": "./lib/hono/index.js"
+                "types": "./dist/esm/hono/index.d.ts",
+                "default": "./dist/esm/hono/index.js"
             },
             "require": {
-                "types": "./cjs/hono/index.d.ts",
-                "default": "./cjs/hono/index.js"
+                "types": "./dist/cjs/hono/index.d.ts",
+                "default": "./dist/cjs/hono/index.js"
             }
         },
         "./fetch": {
             "import": {
-                "types": "./lib/fetch/index.d.ts",
-                "default": "./lib/fetch/index.js"
+                "types": "./dist/esm/fetch/index.d.ts",
+                "default": "./dist/esm/fetch/index.js"
             },
             "require": {
-                "types": "./cjs/fetch/index.d.ts",
-                "default": "./cjs/fetch/index.js"
+                "types": "./dist/cjs/fetch/index.d.ts",
+                "default": "./dist/cjs/fetch/index.js"
             }
         },
         "./node": {
             "import": {
-                "types": "./lib/node/index.d.ts",
-                "default": "./lib/node/index.js"
+                "types": "./dist/esm/node/index.d.ts",
+                "default": "./dist/esm/node/index.js"
             },
             "require": {
-                "types": "./cjs/node/index.d.ts",
-                "default": "./cjs/node/index.js"
+                "types": "./dist/cjs/node/index.d.ts",
+                "default": "./dist/cjs/node/index.js"
             }
         },
         "./koa": {
             "import": {
-                "types": "./lib/koa/index.d.ts",
-                "default": "./lib/koa/index.js"
+                "types": "./dist/esm/koa/index.d.ts",
+                "default": "./dist/esm/koa/index.js"
             },
             "require": {
-                "types": "./cjs/koa/index.d.ts",
-                "default": "./cjs/koa/index.js"
+                "types": "./dist/cjs/koa/index.d.ts",
+                "default": "./dist/cjs/koa/index.js"
             }
         },
         "./hapi": {
             "import": {
-                "types": "./lib/hapi/index.d.ts",
-                "default": "./lib/hapi/index.js"
+                "types": "./dist/esm/hapi/index.d.ts",
+                "default": "./dist/esm/hapi/index.js"
             },
             "require": {
-                "types": "./cjs/hapi/index.d.ts",
-                "default": "./cjs/hapi/index.js"
+                "types": "./dist/cjs/hapi/index.d.ts",
+                "default": "./dist/cjs/hapi/index.js"
             }
         },
         "./h3": {
             "import": {
-                "types": "./lib/h3/index.d.ts",
-                "default": "./lib/h3/index.js"
+                "types": "./dist/esm/h3/index.d.ts",
+                "default": "./dist/esm/h3/index.js"
             },
             "require": {
-                "types": "./cjs/h3/index.d.ts",
-                "default": "./cjs/h3/index.js"
+                "types": "./dist/cjs/h3/index.d.ts",
+                "default": "./dist/cjs/h3/index.js"
             }
         },
         "./elysia": {
             "import": {
-                "types": "./lib/elysia/index.d.ts",
-                "default": "./lib/elysia/index.js"
+                "types": "./dist/esm/elysia/index.d.ts",
+                "default": "./dist/esm/elysia/index.js"
             },
             "require": {
-                "types": "./cjs/elysia/index.d.ts",
-                "default": "./cjs/elysia/index.js"
+                "types": "./dist/cjs/elysia/index.d.ts",
+                "default": "./dist/cjs/elysia/index.js"
             }
         },
         "./sveltekit": {
             "import": {
-                "types": "./lib/sveltekit/index.d.ts",
-                "default": "./lib/sveltekit/index.js"
+                "types": "./dist/esm/sveltekit/index.d.ts",
+                "default": "./dist/esm/sveltekit/index.js"
             },
             "require": {
-                "types": "./cjs/sveltekit/index.d.ts",
-                "default": "./cjs/sveltekit/index.js"
+                "types": "./dist/cjs/sveltekit/index.d.ts",
+                "default": "./dist/cjs/sveltekit/index.js"
             }
         },
         "./lambda": {
             "import": {
-                "types": "./lib/lambda/index.d.ts",
-                "default": "./lib/lambda/index.js"
+                "types": "./dist/esm/lambda/index.d.ts",
+                "default": "./dist/esm/lambda/index.js"
             },
             "require": {
-                "types": "./cjs/lambda/index.d.ts",
-                "default": "./cjs/lambda/index.js"
+                "types": "./dist/cjs/lambda/index.d.ts",
+                "default": "./dist/cjs/lambda/index.js"
             }
         },
         "./openapi": {
             "import": {
-                "types": "./lib/openapi/index.d.ts",
-                "default": "./lib/openapi/index.js"
+                "types": "./dist/esm/openapi/index.d.ts",
+                "default": "./dist/esm/openapi/index.js"
             },
             "require": {
-                "types": "./cjs/openapi/index.d.ts",
-                "default": "./cjs/openapi/index.js"
+                "types": "./dist/cjs/openapi/index.d.ts",
+                "default": "./dist/cjs/openapi/index.js"
             }
         },
         "./testing": {
             "import": {
-                "types": "./lib/testing/index.d.ts",
-                "default": "./lib/testing/index.js"
+                "types": "./dist/esm/testing/index.d.ts",
+                "default": "./dist/esm/testing/index.js"
             },
             "require": {
-                "types": "./cjs/testing/index.d.ts",
-                "default": "./cjs/testing/index.js"
+                "types": "./dist/cjs/testing/index.d.ts",
+                "default": "./dist/cjs/testing/index.js"
             }
         },
         "./validation": {
             "import": {
-                "types": "./lib/validation/index.d.ts",
-                "default": "./lib/validation/index.js"
+                "types": "./dist/esm/validation/index.d.ts",
+                "default": "./dist/esm/validation/index.js"
             },
             "require": {
-                "types": "./cjs/validation/index.d.ts",
-                "default": "./cjs/validation/index.js"
+                "types": "./dist/cjs/validation/index.d.ts",
+                "default": "./dist/cjs/validation/index.js"
             }
         },
         "./prisma": {
             "import": {
-                "types": "./lib/prisma/index.d.ts",
-                "default": "./lib/prisma/index.js"
+                "types": "./dist/esm/prisma/index.d.ts",
+                "default": "./dist/esm/prisma/index.js"
             },
             "require": {
-                "types": "./cjs/prisma/index.d.ts",
-                "default": "./cjs/prisma/index.js"
+                "types": "./dist/cjs/prisma/index.d.ts",
+                "default": "./dist/cjs/prisma/index.js"
             }
         },
         "./i18n": {
             "import": {
-                "types": "./lib/i18n/index.d.ts",
-                "default": "./lib/i18n/index.js"
+                "types": "./dist/esm/i18n/index.d.ts",
+                "default": "./dist/esm/i18n/index.js"
             },
             "require": {
-                "types": "./cjs/i18n/index.d.ts",
-                "default": "./cjs/i18n/index.js"
+                "types": "./dist/cjs/i18n/index.d.ts",
+                "default": "./dist/cjs/i18n/index.js"
             }
         },
-        "./package.json": "./package.json",
-        "./lib": {
-            "import": {
-                "types": "./lib/index.d.ts",
-                "default": "./lib/index.js"
-            },
-            "require": {
-                "types": "./cjs/index.d.ts",
-                "default": "./cjs/index.js"
-            }
-        },
-        "./lib/errors": {
-            "import": {
-                "types": "./lib/errors/index.d.ts",
-                "default": "./lib/errors/index.js"
-            },
-            "require": {
-                "types": "./cjs/errors/index.d.ts",
-                "default": "./cjs/errors/index.js"
-            }
-        },
-        "./lib/errors/client": {
-            "import": {
-                "types": "./lib/errors/client/index.d.ts",
-                "default": "./lib/errors/client/index.js"
-            },
-            "require": {
-                "types": "./cjs/errors/client/index.d.ts",
-                "default": "./cjs/errors/client/index.js"
-            }
-        },
-        "./lib/errors/redirects": {
-            "import": {
-                "types": "./lib/errors/redirects/index.d.ts",
-                "default": "./lib/errors/redirects/index.js"
-            },
-            "require": {
-                "types": "./cjs/errors/redirects/index.d.ts",
-                "default": "./cjs/errors/redirects/index.js"
-            }
-        },
-        "./lib/errors/server": {
-            "import": {
-                "types": "./lib/errors/server/index.d.ts",
-                "default": "./lib/errors/server/index.js"
-            },
-            "require": {
-                "types": "./cjs/errors/server/index.d.ts",
-                "default": "./cjs/errors/server/index.js"
-            }
-        },
-        "./lib/*.d.ts": {
-            "import": "./lib/*.d.ts",
-            "require": "./cjs/*.d.ts"
-        },
-        "./lib/*.js": {
-            "import": {
-                "types": "./lib/*.d.ts",
-                "default": "./lib/*.js"
-            },
-            "require": {
-                "types": "./cjs/*.d.ts",
-                "default": "./cjs/*.js"
-            }
-        },
-        "./lib/*": {
-            "import": {
-                "types": "./lib/*.d.ts",
-                "default": "./lib/*.js"
-            },
-            "require": {
-                "types": "./cjs/*.d.ts",
-                "default": "./cjs/*.js"
-            }
-        },
-        "./types/*.d.ts": "./types/*.d.ts",
-        "./types/*": {
-            "types": "./types/*.d.ts"
-        }
+        "./package.json": "./package.json"
     },
     "scripts": {
-        "build": "node scripts/clean.mjs lib cjs && tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/cjs-package.mjs",
+        "build": "node scripts/clean.mjs dist && tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/cjs-package.mjs",
         "lint": "eslint src scripts",
         "format": "prettier --write src test scripts examples .github package.json tsconfig.json tsconfig.cjs.json tsconfig.browser.json eslint.config.mjs .prettierrc.json",
         "format:check": "prettier --check src test scripts examples .github package.json tsconfig.json tsconfig.cjs.json tsconfig.browser.json eslint.config.mjs .prettierrc.json",
         "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.cjs.json --noEmit && tsc -p tsconfig.browser.json",
-        "test": "node --test test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/koa.test.mjs test/hapi.test.mjs test/h3.test.mjs test/elysia.test.mjs test/sveltekit.test.mjs test/lambda.test.mjs test/request-id.test.mjs test/openapi.test.mjs test/testing.test.mjs test/validation.test.mjs test/prisma.test.mjs test/i18n.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/contract/koa.test.mjs test/contract/hapi.test.mjs test/contract/h3.test.mjs test/contract/elysia.test.mjs test/contract/sveltekit.test.mjs test/contract/lambda.test.mjs test/examples.test.mjs test/package.test.mjs",
-        "coverage": "node --test --experimental-test-coverage test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/koa.test.mjs test/hapi.test.mjs test/h3.test.mjs test/elysia.test.mjs test/sveltekit.test.mjs test/lambda.test.mjs test/request-id.test.mjs test/openapi.test.mjs test/testing.test.mjs test/validation.test.mjs test/prisma.test.mjs test/i18n.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/contract/koa.test.mjs test/contract/hapi.test.mjs test/contract/h3.test.mjs test/contract/elysia.test.mjs test/contract/sveltekit.test.mjs test/contract/lambda.test.mjs test/examples.test.mjs test/package.test.mjs",
+        "test": "node --test test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/koa.test.mjs test/hapi.test.mjs test/h3.test.mjs test/elysia.test.mjs test/sveltekit.test.mjs test/lambda.test.mjs test/request-id.test.mjs test/openapi.test.mjs test/testing.test.mjs test/validation.test.mjs test/prisma.test.mjs test/i18n.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/contract/koa.test.mjs test/contract/hapi.test.mjs test/contract/h3.test.mjs test/contract/elysia.test.mjs test/contract/sveltekit.test.mjs test/contract/lambda.test.mjs test/examples.test.mjs test/bundle.test.mjs test/package.test.mjs",
+        "coverage": "node --test --experimental-test-coverage test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/koa.test.mjs test/hapi.test.mjs test/h3.test.mjs test/elysia.test.mjs test/sveltekit.test.mjs test/lambda.test.mjs test/request-id.test.mjs test/openapi.test.mjs test/testing.test.mjs test/validation.test.mjs test/prisma.test.mjs test/i18n.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/contract/koa.test.mjs test/contract/hapi.test.mjs test/contract/h3.test.mjs test/contract/elysia.test.mjs test/contract/sveltekit.test.mjs test/contract/lambda.test.mjs test/examples.test.mjs test/bundle.test.mjs test/package.test.mjs",
         "verify": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run coverage",
         "test:compat": "npm run build && node test/compat/run.mjs"
     },
@@ -408,10 +329,13 @@
         "@types/koa": "^3.0.6",
         "@types/node": "^24.10.1",
         "@typescript-eslint/parser": "^8.77.0",
+        "arktype": "^2.2.10",
         "axios": "^1.23.0",
         "elysia": "^1.4.34",
+        "esbuild": "^0.28.2",
         "eslint": "^9.39.5",
         "eslint-plugin-tsdoc": "^0.5.4",
+        "express": "^5.3.0",
         "express4": "npm:express@^4.22.3",
         "express5": "npm:express@^5.3.0",
         "fastify": "^5.12.10",
@@ -419,23 +343,21 @@
         "hono": "^4.13.28",
         "hono5": "npm:hono@^5.0.6",
         "http-errors": "^2.0.1",
+        "http-response-client-1": "npm:http-response-client@^1.1.0",
         "http-response-client-2.0.4": "npm:http-response-client@^2.0.4",
+        "http-response-client-2.4": "npm:http-response-client@^2.4.0",
         "koa": "^3.3.1",
         "prettier": "^3.10.3",
         "reflect-metadata": "^0.2.2",
         "rxjs": "^7.8.2",
         "typescript": "^5.9.3",
-        "arktype": "^2.2.10",
         "valibot": "^1.6.0",
         "zod": "^4.6.7"
     },
     "bugs": {
         "url": "https://github.com/hector-ae21/http-response-client/issues"
     },
-    "homepage": "https://github.com/hector-ae21/http-response-client#readme",
-    "dependencies": {
-        "express": "^5.1.0"
-    },
+    "homepage": "https://hector-ae21.github.io/http-response-client-docs/",
     "peerDependencies": {
         "@nestjs/common": "^10.0.0 || ^11.0.0 || ^12.0.0",
         "@nestjs/core": "^10.0.0 || ^11.0.0 || ^12.0.0"

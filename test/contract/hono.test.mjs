@@ -1,7 +1,7 @@
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { Hono as Hono5 } from "hono5";
-import { errorHandler, notFoundHandler } from "../../lib/hono/index.js";
+import { errorHandler, notFoundHandler } from "../../dist/esm/hono/index.js";
 import { close, listening } from "../support/http.mjs";
 import { contract } from "./run.mjs";
 

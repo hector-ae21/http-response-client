@@ -3,11 +3,12 @@ import type {
     CatalogOptions,
     ErrorCatalog,
     ErrorDefinition,
-    ObjectParams,
 } from "../types/catalog.js";
 import type { HttpErrorInit } from "../types/errors.js";
+import type { ObjectParams } from "../types/object-params.js";
 import { createError } from "./create-error.js";
 import { isErrorStatus, isHttpError, type HttpError } from "./http-error.js";
+import { isError } from "./inspect.js";
 import { isRecord } from "./record.js";
 
 const emptyParameters = /^[^(]*\(\s*(?:\/\*[\s\S]*?\*\/\s*)*\)/;
@@ -53,7 +54,8 @@ const createEntry = (code: string, given: ErrorDefinition, options: CatalogOptio
 
     const factory = (...args: unknown[]): HttpError => {
         const params = takesParams ? args[0] : undefined;
-        const extra = ((takesParams ? args[1] : args[0]) ?? {}) as CatalogErrorOptions;
+        const given = (takesParams ? args[1] : args[0]) ?? {};
+        const extra = (isError(given) ? { cause: given } : given) as CatalogErrorOptions;
         const init: HttpErrorInit = {
             title: definition.title,
             type: definition.type,
@@ -62,8 +64,7 @@ const createEntry = (code: string, given: ErrorDefinition, options: CatalogOptio
             expose: extra.expose ?? true,
             code,
             params: params as HttpErrorInit["params"],
-            msg: describe(message, params),
-            message: undefined,
+            message: describe(message, params),
         };
         return createError(status, init);
     };

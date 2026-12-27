@@ -67,7 +67,7 @@ export const errorHandler =
             if (!isHonoException(value)) return undefined;
             if (value.res) own = value;
             return createError(value.status, {
-                msg: value.message || undefined,
+                message: value.message || undefined,
                 cause: value.cause ?? value,
             });
         });

@@ -111,10 +111,3 @@ export type CatalogError<Catalog, Code extends keyof Catalog = keyof Catalog> = 
         ? Recognised
         : never;
 }[Code];
-
-/** Rejects the definitions whose params are not an object. */
-export type ObjectParams<Definitions> = {
-    [Code in keyof Definitions]: CatalogParams<Definitions[Code]> extends object | undefined
-        ? unknown
-        : { readonly message: "the params of a message function must be an object" };
-};

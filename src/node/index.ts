@@ -3,7 +3,7 @@ import type { IncomingRequest, NodeListener, NodeResponse, Uninferred } from "..
 import { respond } from "./respond.js";
 
 export type * from "../types/handler.js";
-export type { IncomingRequest, NodeListener, NodeResponse, Uninferred } from "../types/node.js";
+export type { IncomingRequest, NodeListener, NodeResponse } from "../types/node.js";
 
 /**
  * Answers a request of a Node.js server with an error. When the response has already started,

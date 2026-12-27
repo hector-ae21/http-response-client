@@ -179,7 +179,7 @@ const write = <Request>(
     } else if (format === "classic") {
         const definition = definitions[status];
         const shown = expose
-            ? error.response
+            ? { name: error.name, message: error.message }
             : {
                   name: definition?.name ?? unexpectedName,
                   message: definition?.message ?? unexpectedMessage,

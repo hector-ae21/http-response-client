@@ -1,10 +1,10 @@
-import type { HttpErrorDefinition } from "../types/errors.js";
+import type { HttpErrorDefinition } from "../types/definitions.js";
 
 /** Message of an error that has no other one. */
 export const unexpectedMessage = "An unexpected error occurred";
 
 /** Name of an error that has no other one. */
-export const unexpectedName = "DefaultError";
+export const unexpectedName = "HttpError";
 
 /** Definition of each known status code. */
 export const definitions: Readonly<Record<number, HttpErrorDefinition | undefined>> = {
@@ -39,12 +39,6 @@ export const definitions: Readonly<Record<number, HttpErrorDefinition | undefine
         name: "UseProxy",
         phrase: "Use Proxy",
         message: "The request should use the proxy",
-    },
-    306: {
-        name: "Unused",
-        phrase: "Unused",
-        message:
-            "The requested resource must be accessed through the proxy given by the Location field",
     },
     307: {
         name: "TemporaryRedirect",
@@ -154,7 +148,7 @@ export const definitions: Readonly<Record<number, HttpErrorDefinition | undefine
         message: "The server cannot meet the requirements of the Expect request-header field",
     },
     418: {
-        name: "IAmATeapot",
+        name: "ImATeapot",
         phrase: "I'm a Teapot",
         message: "The server refuses the attempt to brew coffee with a teapot",
     },
@@ -184,7 +178,7 @@ export const definitions: Readonly<Record<number, HttpErrorDefinition | undefine
         message: "The server is unwilling to risk processing a request that might be replayed",
     },
     426: {
-        name: "Upgrade Required",
+        name: "UpgradeRequired",
         phrase: "Upgrade Required",
         message: "The client should switch to a different protocol",
     },
@@ -194,7 +188,7 @@ export const definitions: Readonly<Record<number, HttpErrorDefinition | undefine
         message: "The server requires the request to be conditional",
     },
     429: {
-        name: "Too Many Requests",
+        name: "TooManyRequests",
         phrase: "Too Many Requests",
         message: "The client has sent too many requests in a given amount of time",
     },

@@ -38,15 +38,15 @@ export const fromFastifyError = (value: unknown): HttpError | undefined => {
             .map((failure) =>
                 validationIssue(failure.message, toPointer(failure), validationContext),
             );
-        return new BadRequest({ msg: message, code, cause: value, extensions: { errors } });
+        return new BadRequest({ message, code, cause: value, extensions: { errors } });
     }
     if (value instanceof SyntaxError && statusCode === 400) {
-        return new BadRequest({ msg: message, cause: value });
+        return new BadRequest({ message, cause: value });
     }
     const status = statusCode as number;
     if (!code?.startsWith("FST_") || !(status >= 400 && status <= 599)) return undefined;
     return createError(status, {
-        msg: message,
+        message,
         code: status < 500 ? code : undefined,
         cause: value,
     });

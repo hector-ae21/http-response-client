@@ -1,7 +1,5 @@
 import type { RemoteResponse } from "../types/client.js";
 import type {
-    ErrorBody,
-    ErrorObject,
     HttpErrorInit,
     HttpErrorOptions,
     HttpHeaders,
@@ -9,6 +7,7 @@ import type {
 } from "../types/errors.js";
 import { unexpectedMessage, unexpectedName } from "./definitions.js";
 import { buildHeaders } from "./headers.js";
+import { isError } from "./inspect.js";
 import { toProblem } from "./problem.js";
 
 const brand = Symbol.for("http-response-client.error");
@@ -18,19 +17,22 @@ type StackCapture = {
 };
 
 /**
- * Turns the two call forms of an error into a single set of options.
+ * Turns the two call forms of an error into a single set of options. An Error given where the
+ * options go becomes the cause, so that nothing of it is read as an option.
  *
  * @param messageOrOptions - Message, or options that may carry it.
  * @param options - Options that follow a message.
- * @returns The options, with the message in msg when it came as an argument.
+ * @returns The options, with the message when it came as an argument.
  */
 export const toInit = (
     messageOrOptions?: string | HttpErrorInit,
     options?: HttpErrorOptions,
 ): HttpErrorInit => {
+    if (isError(messageOrOptions)) return { ...options, cause: messageOrOptions };
     if (typeof messageOrOptions === "object" && messageOrOptions !== null) return messageOrOptions;
-    if (messageOrOptions === undefined || messageOrOptions === null) return { ...options };
-    return { ...options, msg: messageOrOptions };
+    const given = isError(options) ? { cause: options } : options;
+    if (messageOrOptions === undefined || messageOrOptions === null) return { ...given };
+    return { ...given, message: messageOrOptions };
 };
 
 /**
@@ -90,9 +92,8 @@ export class HttpError extends Error {
         options?: HttpErrorOptions,
     ) {
         const init = toInit(messageOrOptions, options);
-        const message = init.msg !== undefined ? init.msg : init.message;
         super(
-            message !== undefined ? message : unexpectedMessage,
+            init.message !== undefined ? init.message : unexpectedMessage,
             init.cause === undefined ? undefined : { cause: init.cause },
         );
         Object.defineProperty(this, "name", {
@@ -112,18 +113,6 @@ export class HttpError extends Error {
         this.instance = init.instance;
         this.extensions = init.extensions;
         this.params = init.params;
-    }
-
-    /** Name and message of the error, whether it is exposed or not. */
-    get response(): ErrorBody {
-        return { name: this.name, message: this.message };
-    }
-
-    /**
-     * @returns Status, name and message of the error, whether it is exposed or not.
-     */
-    toObject(): ErrorObject {
-        return { status: this.status, res: this.response };
     }
 
     /**

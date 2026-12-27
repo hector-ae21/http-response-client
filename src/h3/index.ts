@@ -47,7 +47,7 @@ const fromH3Error = (value: unknown): HttpError | undefined => {
     const headers = value.headers instanceof Headers ? value.headers : undefined;
     const cookies = headers?.getSetCookie() ?? [];
     return createError(status, {
-        msg: message(value, status),
+        message: message(value, status),
         details: value.data,
         headers: headers && {
             ...Object.fromEntries(headers),

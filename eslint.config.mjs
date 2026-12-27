@@ -3,7 +3,7 @@ import tsdoc from "eslint-plugin-tsdoc";
 
 export default [
     {
-        ignores: ["lib/**", "cjs/**", "node_modules/**"],
+        ignores: ["dist/**", "node_modules/**"],
     },
     {
         files: ["src/**/*.ts", "scripts/**/*.mjs"],

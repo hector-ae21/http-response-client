@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - 'src/**'
-      - 'types/**'
       - 'package.json'
       - 'package-lock.json'
   workflow_dispatch:

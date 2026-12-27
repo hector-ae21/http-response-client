@@ -17,11 +17,10 @@ export const errorClass = <Status extends number>(status: Status): HttpErrorClas
 
         constructor(messageOrOptions?: string | HttpErrorInit, options?: HttpErrorOptions) {
             const init = toInit(messageOrOptions, options);
-            const message = init.msg !== undefined ? init.msg : init.message;
             super(status, {
                 ...init,
                 name: init.name !== undefined ? init.name : definition?.name,
-                msg: message !== undefined ? message : definition?.message,
+                message: init.message !== undefined ? init.message : definition?.message,
             });
         }
     }

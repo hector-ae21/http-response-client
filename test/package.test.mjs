@@ -67,10 +67,8 @@ const classNames = [
 const expected = {
     module: [
         ...classNames,
-        "DefaultError",
         "HttpError",
         "createError",
-        "default",
         "defineErrors",
         "forward",
         "isHttpError",
@@ -96,22 +94,11 @@ const expected = {
     validation: ["schemaErrors", "validate", "validateSync", "validationError", "validationIssues"],
     prisma: ["prismaErrors"],
     i18n: ["translator"],
-    default: ["createError", "errors", "isHttpError", "middlewares"],
-    middlewares: ["errorCatcher"],
-    errors: classNames,
 };
 
 const inspect = `
 const names = (value) => Object.keys(value).filter((name) => name !== "__esModule").sort();
-const client = library.default;
-const sent = [];
-const response = {
-    status(code) { sent.push(code); return this; },
-    json(body) { sent.push(body); return this; },
-};
-const error = new client.errors.NotFound({ msg: "missing" });
-await client.middlewares.errorCatcher(error, response);
-await client.middlewares.errorCatcher(new TypeError("boom"), response);
+const read = consumer.errorFromResponse({ status: 404 });
 const rendered = library.renderError(new library.NotFound("missing"));
 console.log(JSON.stringify({
     rendered: [rendered.status, JSON.parse(rendered.body).detail],
@@ -135,12 +122,9 @@ console.log(JSON.stringify({
         validation: names(adapters.validation),
         prisma: names(adapters.prisma),
         i18n: names(adapters.i18n),
-        default: names(client),
-        middlewares: names(client.middlewares),
-        errors: names(client.errors),
     },
-    isHttpError: [client.isHttpError(error), client.isHttpError(new Error())],
-    sent,
+    isHttpError: [library.isHttpError(read), library.isHttpError(new Error())],
+    sameClass: read instanceof library.NotFound,
 }));
 `;
 
@@ -167,19 +151,15 @@ const behaviour = {
     rendered: [404, "missing"],
     names: expected,
     isHttpError: [true, false],
-    sent: [
-        404,
-        { name: "NotFound", message: "missing" },
-        500,
-        { name: "TypeError", message: "boom" },
-    ],
+    sameClass: true,
 };
 
 const typed = `
-import client, {
-    DefaultError,
+import {
+    BadRequest,
     HttpError,
     NotFound,
+    TooManyRequests,
     createError,
     isHttpError,
     renderError,
@@ -192,16 +172,8 @@ import client, {
 import { errorHandler, notFoundHandler } from "http-response-client/express";
 import express, { type Request } from "express";
 
-const error = new client.errors.NotFound({ msg: "missing" });
-
-export const status: number = error.status;
-export const body: { name: string; message: string } = error.response;
-export const custom = client.createError(404, { name: "Custom" });
-export const known: boolean = client.isHttpError(error);
-export const catcher = client.middlewares.errorCatcher;
-
 export const positional: HttpError = new NotFound("missing", { code: "X", retryAfter: 1 });
-export const legacy: DefaultError = new DefaultError(404, { msg: "missing" });
+export const named: HttpError = new TooManyRequests({ message: "slow" });
 export const created: HttpError = createError(409, "taken", { details: [1] });
 export const problem: ProblemDocument = toProblem(toHttpError(new Error()));
 export const options: ErrorHandlerOptions<Request> = {
@@ -209,7 +181,7 @@ export const options: ErrorHandlerOptions<Request> = {
     map: [() => undefined, () => new NotFound()],
     onError: (_original, { request }) => request?.url,
 };
-export const rendered: RenderedError = renderError(error, options);
+export const rendered: RenderedError = renderError(positional, options);
 
 export function narrow(value: unknown): number {
     if (isHttpError(value)) return value.status;
@@ -221,6 +193,25 @@ export function other(value: HttpError): string {
     return value.message;
 }
 
+export function rejected(failure: Error, known: HttpError): void {
+    // @ts-expect-error an Error is not options
+    new BadRequest(failure);
+    // @ts-expect-error an HttpError is not options
+    new BadRequest(known);
+    // @ts-expect-error an Error is not options
+    new BadRequest("message", failure);
+    // @ts-expect-error an Error is not options
+    createError(500, failure);
+    // @ts-expect-error an Error is not options
+    new HttpError(500, failure);
+    // @ts-expect-error msg was removed
+    new BadRequest({ msg: "x" });
+    // @ts-expect-error response was removed
+    known.response;
+    // @ts-expect-error toObject was removed
+    known.toObject();
+}
+
 const app = express();
 app.use(notFoundHandler());
 app.use(errorHandler());
@@ -230,19 +221,8 @@ app.use("/api", errorHandler({ expose: true }));
 
 `;
 
-const deepTyped = `
-import { HttpError } from "http-response-client";
-import { NotFound } from "http-response-client/lib/errors/client";
-import DeepNotFound from "http-response-client/lib/errors/client/not-found";
-import type HttpErrorConfig from "http-response-client/types/default-error-types";
-
-const config: Partial<HttpErrorConfig.KnowError> = { msg: "missing" };
-
-export const deep: HttpError[] = [new NotFound(config), new DeepNotFound("missing")];
-`;
-
 const node10Typed = `
-import client, { HttpError, NotFound } from "http-response-client";
+import { HttpError, NotFound } from "http-response-client";
 import { errorHandler, notFoundHandler } from "http-response-client/express";
 import express from "express";
 
@@ -251,7 +231,7 @@ app.use(notFoundHandler());
 app.use(errorHandler({ format: "classic" }));
 
 export const error: HttpError = new NotFound("missing");
-export const status: number = new client.errors.NotFound().status;
+export const status: number = new NotFound().status;
 `;
 
 const commonTyped = `
@@ -260,12 +240,67 @@ import adapter = require("http-response-client/express");
 import consumer = require("http-response-client/client");
 
 export const error: library.HttpError = new library.NotFound("missing");
-export const status: number = new library.default.errors.NotFound({ msg: "x" }).status;
 export const handler = adapter.errorHandler();
 export const fallback = adapter.notFoundHandler();
 export const errors = library.defineErrors({ MISSING: { status: 404, message: "Missing" } });
 export const known = (value: unknown): boolean => errors.MISSING.is(value);
 export const check = consumer.ensureOk;
+`;
+
+const emitted = `
+import { NotFound, createError, defineErrors, forward, renderError } from "http-response-client";
+import { parseError } from "http-response-client/client";
+import * as express from "http-response-client/express";
+import * as fastify from "http-response-client/fastify";
+import * as nest from "http-response-client/nest";
+import * as hono from "http-response-client/hono";
+import * as fetching from "http-response-client/fetch";
+import * as node from "http-response-client/node";
+import * as koa from "http-response-client/koa";
+import * as hapi from "http-response-client/hapi";
+import * as h3 from "http-response-client/h3";
+import * as elysia from "http-response-client/elysia";
+import * as sveltekit from "http-response-client/sveltekit";
+import * as lambda from "http-response-client/lambda";
+import { components, errorResponses, problemSchema } from "http-response-client/openapi";
+import { assertProblem } from "http-response-client/testing";
+import { schemaErrors, validationError, validationIssues } from "http-response-client/validation";
+import { prismaErrors } from "http-response-client/prisma";
+import { translator } from "http-response-client/i18n";
+
+export const errors = defineErrors({
+    MISSING: { status: 404, message: ({ id }: { id: string }) => id },
+    DENIED: { status: 403, message: "Denied" },
+});
+export const thrown = [errors.MISSING({ id: "1" }), errors.DENIED()];
+export const classes = [NotFound, new NotFound(), createError(1), forward(1), renderError(1)];
+export const read = () => parseError(new Response());
+export const handlers = [
+    express.errorHandler(),
+    express.notFoundHandler(),
+    fastify.errorHandler(),
+    fastify.notFoundHandler(),
+    new nest.HttpErrorFilter(),
+    nest.HttpErrorsModule.forRoot(),
+    hono.errorHandler(),
+    hono.notFoundHandler(),
+    fetching.withErrors(async (request: Request) => new Response(request.url)),
+    node.withErrors(() => undefined),
+    koa.errorHandler(),
+    koa.notFoundHandler(),
+    hapi.errorHandler(),
+    h3.errorHandler(),
+    h3.withErrors((event: string) => event),
+    elysia.errorHandler(),
+    sveltekit.withErrors(async () => new Response()),
+    lambda.withErrors(async () => 1),
+] as const;
+export const plugin = hapi.httpErrors;
+export const documents = [components(), problemSchema(), errorResponses(errors)];
+export const asserting = () => assertProblem(new Response(), errors.MISSING);
+export const failures = [validationError([]), validationIssues(1)];
+export const mappers = [schemaErrors(), prismaErrors()];
+export const translate = translator({ es: {} });
 `;
 
 let directory;
@@ -305,7 +340,7 @@ before(() => {
         `npm install --no-audit --no-fund "./${tarball}" "typescript@${devDependencies.typescript}" ` +
             `"@types/express@${devDependencies["@types/express"]}" ` +
             ["@nestjs/common", "@nestjs/core", "rxjs", "reflect-metadata"]
-                .concat("zod", "valibot", "arktype")
+                .concat("zod", "valibot", "arktype", "express")
                 .map((name) => `"${name}@${devDependencies[name]}"`)
                 .join(" "),
         directory,
@@ -347,65 +382,70 @@ test("can be loaded with require", () => {
     assert.deepEqual(result, behaviour);
 });
 
-const identity = `
-const same = [
-    root.NotFound === deep.default,
-    root.NotFound === family.NotFound,
-    root.HttpError === base.default,
-    new deep.default() instanceof root.NotFound,
-    new root.NotFound() instanceof deep.default,
-    root.default.errors.NotFound === deep.default,
-];
-console.log(JSON.stringify(same));
-`;
-
-const deepModules = {
-    root: "http-response-client",
-    deep: "http-response-client/lib/errors/client/not-found",
-    family: "http-response-client/lib/errors/client",
-    base: "http-response-client/lib/errors/default-error.js",
-};
-
-for (const [format, file, load] of [
-    ["import", "identity.mjs", (name, path) => `import * as ${name} from "${path}";`],
-    ["require", "identity.cjs", (name, path) => `const ${name} = require("${path}");`],
-]) {
-    test(`gives the same classes from the root and lib with ${format}`, () => {
-        const loads = Object.entries(deepModules).map(([name, path]) => load(name, path));
-        assert.deepEqual(script(file, `${loads.join("\n")}\n${identity}`), Array(6).fill(true));
-    });
-}
+const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const documented = Object.keys(manifest.exports)
+    .filter((key) => key !== "." && key !== "./package.json")
+    .map((key) => key.slice(2));
 
 test("declares types for node10 resolution of every subpath", () => {
-    const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-    const subpaths = Object.keys(manifest.exports)
-        .filter((key) => !/^\.(\/(lib|types|package\.json)(\/.*)?)?$/.test(key))
-        .map((key) => key.slice(2));
-
-    assert.deepEqual(Object.keys(manifest.typesVersions["*"]), subpaths);
+    assert.deepEqual(Object.keys(manifest.typesVersions["*"]), documented);
 });
 
-test("keeps deep imports reachable", () => {
-    const specifiers = [
-        "package.json",
+test("exports only the root, the subpaths and package.json", () => {
+    assert.deepEqual(documented, ["express", "client", ...subpaths]);
+    const removed = [
         "lib",
-        "lib/index",
         "lib/index.js",
-        "lib/errors",
-        "lib/errors/client",
-        "lib/errors/redirects",
-        "lib/errors/server",
         "lib/errors/client/not-found",
-        "lib/errors/client/not-found.js",
-        "lib/middlewares/error-response-middleware",
-        "lib/errors/redirects/unused",
-        "lib/errors/default-error",
+        "types/default-error-types",
+        "dist/esm/index.js",
+        "errors",
+        "middlewares",
     ].map((path) => `http-response-client/${path}`);
     const result = script(
-        "deep.cjs",
-        `for (const specifier of ${JSON.stringify(specifiers)}) require(specifier);\nconsole.log("true");`,
+        "removed.cjs",
+        `require("http-response-client/package.json");
+console.log(JSON.stringify(${JSON.stringify(removed)}.map((specifier) => {
+    try {
+        require.resolve(specifier);
+        return specifier;
+    } catch (error) {
+        return error.code;
+    }
+})));`,
     );
-    assert.equal(result, true);
+    assert.deepEqual(result, Array(removed.length).fill("ERR_PACKAGE_PATH_NOT_EXPORTED"));
+});
+
+test("installs no dependency of its own", () => {
+    const installed = join(directory, "node_modules", "http-response-client");
+    const published = JSON.parse(readFileSync(join(installed, "package.json"), "utf8"));
+
+    assert.equal(published.dependencies, undefined);
+    assert.deepEqual(Object.keys(published.peerDependenciesMeta), [
+        "@nestjs/common",
+        "@nestjs/core",
+    ]);
+});
+
+test("emits declarations for what its functions return", () => {
+    writeFileSync(join(directory, "emitted.mts"), emitted);
+    node([
+        join("node_modules", "typescript", "bin", "tsc"),
+        "--declaration",
+        "--emitDeclarationOnly",
+        "--outDir",
+        "declarations",
+        "--strict",
+        "--skipLibCheck",
+        "--target",
+        "es2022",
+        "--lib",
+        "es2023,dom,dom.iterable",
+        "--module",
+        "nodenext",
+        "emitted.mts",
+    ]);
 });
 
 for (const [moduleResolution, module] of [
@@ -414,19 +454,14 @@ for (const [moduleResolution, module] of [
 ]) {
     for (const libraries of ["true", "false"]) {
         test(`type-checks with ${moduleResolution} resolution and skipLibCheck ${libraries}`, () => {
-            const files = ["types.mts", "deep.mts", "catalog.mts", "validation.mts", "arktype.mts"];
+            const files = ["types.mts", "catalog.mts", "validation.mts", "arktype.mts"];
             writeFileSync(join(directory, "validation.mts"), validationCases);
             writeFileSync(join(directory, "arktype.mts"), arktypeCases);
             writeFileSync(join(directory, "types.mts"), typed);
             writeFileSync(join(directory, "catalog.mts"), typeCases);
-            writeFileSync(join(directory, "deep.mts"), deepTyped);
             if (moduleResolution === "nodenext") {
                 writeFileSync(join(directory, "common.cts"), commonTyped);
-                writeFileSync(
-                    join(directory, "deep.cts"),
-                    deepTyped.replaceAll("import type", "import"),
-                );
-                files.push("common.cts", "deep.cts");
+                files.push("common.cts");
             }
             node([
                 join("node_modules", "typescript", "bin", "tsc"),
@@ -449,7 +484,6 @@ for (const [moduleResolution, module] of [
 for (const libraries of ["true", "false"]) {
     test(`type-checks with node10 resolution and skipLibCheck ${libraries}`, () => {
         writeFileSync(join(directory, "node10.ts"), node10Typed);
-        writeFileSync(join(directory, "node10-deep.ts"), deepTyped);
         writeFileSync(join(directory, "node10-catalog.ts"), typeCases);
         writeFileSync(join(directory, "node10-validation.ts"), validationCases);
         node([
@@ -466,7 +500,6 @@ for (const libraries of ["true", "false"]) {
             "node10",
             "--esModuleInterop",
             "node10.ts",
-            "node10-deep.ts",
             "node10-catalog.ts",
             "node10-validation.ts",
         ]);
@@ -497,7 +530,7 @@ test("accepts its handlers in the types of each framework", () => {
 
 test("declares no framework types, except those of Nest", () => {
     const imported = new Set();
-    for (const folder of ["lib", "cjs"]) {
+    for (const folder of ["dist/esm", "dist/cjs"]) {
         const files = readdirSync(join(root, folder), { recursive: true });
         for (const file of files.filter((name) => name.endsWith(".d.ts"))) {
             const source = readFileSync(join(root, folder, file), "utf8");
@@ -507,8 +540,5 @@ test("declares no framework types, except those of Nest", () => {
         }
     }
 
-    assert.deepEqual(
-        [...imported].filter((entry) => !entry.startsWith("middlewares")),
-        ["nest: @nestjs/common"],
-    );
+    assert.deepEqual([...imported], ["nest: @nestjs/common"]);
 });

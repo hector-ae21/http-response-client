@@ -2,9 +2,9 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import axios from "axios";
 import express from "express5";
-import { BadGateway, NotFound, defineErrors, forward } from "../lib/index.js";
-import { errorHandler } from "../lib/express/index.js";
-import { ensureOk, errorFromResponse } from "../lib/client/index.js";
+import { BadGateway, NotFound, defineErrors, forward } from "../dist/esm/index.js";
+import { errorHandler } from "../dist/esm/express/index.js";
+import { ensureOk, errorFromResponse } from "../dist/esm/client/index.js";
 
 const marker = "s3cr3t-marker-9f2c";
 

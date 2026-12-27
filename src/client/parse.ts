@@ -35,7 +35,7 @@ const fromProblem = (body: Record<string, unknown>): HttpErrorInit => {
         ([name]) => !members.has(name) && !unsafe.has(name),
     );
     return {
-        msg: text(body.detail),
+        message: text(body.detail),
         type: type === "about:blank" ? undefined : text(type),
         title: text(body.title),
         instance: text(body.instance),
@@ -55,19 +55,19 @@ const fromStatusCode = (body: Record<string, unknown>): HttpErrorInit | undefine
     if (Array.isArray(message)) {
         const messages = message.filter((item) => typeof item === "string" && item !== "");
         return {
-            msg: text(messages.join(", ")),
+            message: text(messages.join(", ")),
             details: messages.length > 0 ? messages : undefined,
             code: text(code),
         };
     }
     if (typeof message !== "string") return undefined;
-    return { msg: text(message), code: text(code) };
+    return { message: text(message), code: text(code) };
 };
 
 const fromNameAndMessage = (body: Record<string, unknown>): HttpErrorInit | undefined => {
     const { name, message } = body;
     if (typeof name !== "string" || typeof message !== "string") return undefined;
-    return { name: text(name), msg: text(message) };
+    return { name: text(name), message: text(message) };
 };
 
 /**

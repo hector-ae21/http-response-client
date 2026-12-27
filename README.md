@@ -1,243 +1,283 @@
 # http-response-client
 
-[![CI/CD Pipeline](https://github.com/hector-ae21/http-response-client/workflows/CI/CD%20Pipeline/badge.svg)](https://github.com/hector-ae21/http-response-client/actions)
-[![npm version](https://badge.fury.io/js/http-response-client.svg)](https://www.npmjs.com/package/http-response-client)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node.js Version](https://img.shields.io/node/v/http-response-client.svg)](https://nodejs.org)
+[![npm version](https://img.shields.io/npm/v/http-response-client.svg)](https://www.npmjs.com/package/http-response-client)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Package to format service responses and handle HTTP errors for Express.js applications.
+HTTP error classes and one Express error handler for your API.
 
-## Table of Contents
+An API needs every failure to have the right status and a predictable body, and must not send
+the message of an internal error to the client. With this library you throw an error class, and
+the handler answers with an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem document.
+Messages of server errors and of unknown errors stay on the server.
 
-<!-- DON'T EDIT THIS SECTION -->
-
-- [http-response-client](#http-response-client)
-  - [Table of Contents](#table-of-contents)
-  - [Features](#features)
-  - [Installation](#installation)
-  - [Examples](#examples)
-    - [Create an http error](#create-an-http-error)
-      - [Existent http error](#existent-http-error)
-      - [Adding a custom message](#adding-a-custom-message)
-    - [Create a custom error](#create-a-custom-error)
-    - [Verify if an error is an http error](#verify-if-an-error-is-an-http-error)
-    - [Using middleware for express](#using-middleware-for-express)
-  - [CI/CD Pipeline](#cicd-pipeline)
-  - [Docs](#docs)
-  - [HTTP Code Responses List](#http-code-responses-list)
-  - [Changelog](#changelog)
-  - [Contributing](#contributing)
-  - [Issues](#issues)
-    - [🐛 Bugs](#-bugs)
-    - [💡 Feature Requests](#-feature-requests)
-  - [Contributors](#contributors)
-  - [LICENSE](#license)
-
-## Features
-
-- ✅ **Comprehensive HTTP Error Handling**: Pre-built error classes for all standard HTTP status codes (3xx, 4xx, 5xx)
-- 🎯 **TypeScript Support**: Full type definitions included for enhanced development experience
-- 🔧 **Custom Error Creation**: Create custom HTTP errors with specific status codes and messages
-- 🛡️ **Error Validation**: Built-in function to verify if an error is an HTTP error
-- 🚀 **Express Middleware**: Ready-to-use middleware for automatic error handling in Express.js
-- 📦 **Lightweight**: Minimal dependencies, focused on core functionality
-- 🔄 **ES Modules**: Modern JavaScript module system support
-- ⚙️ **CI/CD Ready**: Automated testing, building, and publishing pipeline
-
-## Installation
-
-This is a [Node.js](https://nodejs.org/en/) module available through the
-[npm registry](https://www.npmjs.com/).
-
-Before installing, [download and install Node.js](https://nodejs.org/en/download/).
-
-If this is a brand new project, make sure to create a `package.json` first with
-the [ `npm init` command](https://docs.npmjs.com/creating-a-package-json-file).
-
-Installation is done using the
-[ `npm install` command](https://docs.npmjs.com/getting-started/installing-npm-packages-locally):
+## Install
 
 ```console
-$ npm install http-response-client
-```
-## Examples
-
-### Create an http error
-
-#### Existent http error
-
-If you want use any http error that exists in the [HTTP code responses](https://developer.mozilla.org/es/docs/Web/HTTP/Status) you can use the method `httpErrors.${error}`.
-
-
-```ts
-import responseClient from "http-response-client";
-const error = new responseClient.errors.NotFound();
+npm install http-response-client
 ```
 
-#### Adding a custom message
+Requires Node.js 20 or later. Works with `import` and `require`, and ships its own types.
 
-If you want add a custom message to the error you can pass the message as a parameter to the class.
+## Express in 30 seconds
 
-```ts
-import responseClient from "http-response-client";
-const error = new responseClient.errors.NotFound({msg:"Custom message"});
+```js
+import express from "express";
+import { NotFound } from "http-response-client";
+import { errorHandler, notFoundHandler } from "http-response-client/express";
+
+const app = express();
+
+app.get("/users/:id", (request) => {
+    throw new NotFound(`User ${request.params.id} does not exist`, { code: "USER_NOT_FOUND" });
+});
+
+app.use(notFoundHandler());
+app.use(errorHandler({ onError: (error) => console.error(error) }));
+
+app.listen(3000);
 ```
 
-### Create a custom error
+`GET /users/42` answers `404` with `content-type: application/problem+json`:
 
-If you want create a custom error you can use the function `createError` and pass the status code, name and the message as parameters.
-
-```ts
-import responseClient from "http-response-client";
-const error = responseClient.createError(404, {name: "CustomName", msg: "Custom message" });
+```json
+{
+    "type": "about:blank",
+    "title": "Not Found",
+    "status": 404,
+    "detail": "User 42 does not exist",
+    "code": "USER_NOT_FOUND"
+}
 ```
 
-### Verify if an error is an http error
+The handler works with Express 4 and 5. Express 5 also sends rejected promises to it; in
+Express 4, pass the errors of asynchronous code to `next` yourself. If the response has already
+started, the error is passed to the next handler. Otherwise, headers that would corrupt the
+error response, such as `Content-Encoding`, `ETag` or `Cache-Control`, are removed first.
 
-If you want verify if an error is an http error you can use the function `isHttpError` and pass the error as a parameter.
+## Throwing errors
 
-```ts
-import responseClient from "http-response-client";
-const error = new responseClient.errors.NotFound();
-const isHttpError = responseClient.isHttpError(error);
+Every class accepts a message and options, or a single object that carries both:
+
+```js
+import { Conflict, HttpError, createError, isHttpError } from "http-response-client";
+
+new Conflict();
+new Conflict("Email already registered", { code: "EMAIL_TAKEN" });
+new Conflict({ msg: "Email already registered", code: "EMAIL_TAKEN" });
+
+createError(409, "Email already registered");
+createError(499, "Client closed request", { name: "ClientClosedRequest" });
+
+isHttpError(new Conflict()); // true
+new Conflict() instanceof HttpError; // true
 ```
 
-### Using middleware for express
+`message` can be used instead of `msg`. `createError` returns an instance of the class of the
+status, or an `HttpError` when there is none. A status outside 300 to 599 becomes 500.
 
-If you want use the middleware for express you can use the function `middlewares` and pass the error as a parameter and response.
+An error has `status`, `statusCode`, `name`, `message`, `headers`, `expose` and the options it
+was given, plus `response` (`{ name, message }`) and `toObject()` (`{ status, res }`).
+`JSON.stringify(error)` gives the public problem document.
 
-```ts
-import responseClient from "http-response-client";
-this.app.use((err: Error, req: Request, res: Response, next: NextFunction): void => {
-    responseClient.middlewares.errorCatcher(err,res);
+## Options
+
+| Option | Effect |
+| --- | --- |
+| `name` | Replaces the default name. |
+| `code` | Application code, always sent. |
+| `details` | Extra information, sent only when the error is exposed. |
+| `cause` | Underlying reason, never sent. |
+| `headers` | Response headers. |
+| `expose` | Whether message, details and extensions are sent. |
+| `type`, `title`, `instance` | Members of the problem document. |
+| `extensions` | Additional members of the problem document, sent only when the error is exposed. |
+| `location` | `Location` header. |
+| `retryAfter` | `Retry-After` header, from seconds or a `Date`. |
+| `allow` | `Allow` header, from a list of methods. |
+| `authenticate` | `WWW-Authenticate` header, from a string or a list. |
+
+```js
+import { TooManyRequests, Unauthorized, createError } from "http-response-client";
+
+new TooManyRequests({ retryAfter: 60 });
+new Unauthorized({ authenticate: 'Bearer realm="api"' });
+createError(302, { location: "/login" });
+```
+
+## What is sent and what is hidden
+
+| Error | Message, details and extensions |
+| --- | --- |
+| Status below 500 | Sent |
+| Status 500 or above | Hidden: `detail` is the default message of the status |
+| Anything that is not an HTTP error | Answered as a hidden 500 |
+
+`expose` on an error changes the rule for that error. The `expose` option of the handler, a
+boolean or a function `(error, original) => boolean`, overrides it for all of them, for example
+during development:
+
+```js
+errorHandler({ expose: process.env.NODE_ENV === "development" });
+```
+
+`code`, `type`, `title`, `instance` and `headers` are sent even when the error is hidden, so do
+not put private data in them. Stacks and causes are never sent.
+
+## Formats
+
+`format` selects the body of the response:
+
+| Value | Content type | Body |
+| --- | --- | --- |
+| `"problem"` (default) | `application/problem+json` | Problem document |
+| `"classic"` | `application/json` | `{ "name": "...", "message": "..." }` |
+| function | `application/json` unless `contentType` is returned | Yours |
+
+```js
+errorHandler({ format: "classic" });
+
+errorHandler({
+    format: (error, { expose }) => ({
+        body: { error: error.code ?? error.status, ...(expose && { reason: error.message }) },
+    }),
 });
 ```
 
-## CI/CD Pipeline
+A format function receives the whole error, hidden message included: check `expose` before
+sending it. A string body is sent as is; anything else is serialised as JSON.
 
-This project uses GitHub Actions for automated publishing to npm.
+## map and onError
 
-### 🚀 Automated Publishing
-When a change reaches the `main` branch, the workflow automatically:
+`map` turns your own errors into HTTP errors. It takes a function or a list of them; the first
+one that returns an error wins. `onError` is called once for each error with the original value,
+which is the place to log it.
 
-1. **Version Check**: Confirms the version in `package.json` hasn't been published yet
-2. **Build**: Compiles TypeScript to JavaScript and generates type definitions
-3. **Test**: Installs the packed package and checks it in Node and TypeScript
-4. **Publish to npm**: Publishes the package to npm registry
-5. **Create Git Tag**: Automatically creates a version tag (e.g., `v2.0.0`)
+```js
+import { Conflict } from "http-response-client";
+import { errorHandler } from "http-response-client/express";
 
-### ⚙️ Configuration Required
-Publishing uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so no token is stored. In the settings of the package on npm, add a GitHub Actions trusted publisher for this repository with the workflow `ci-cd.yml`.
+class DuplicateKey extends Error {}
 
-### 📊 Workflow Summary
-After each run, a detailed summary is generated showing:
-- Package name and version
-- Publish status (published, skipped, or failed)
-- Link to the npm package (if published)
+errorHandler({
+    map: (value) => (value instanceof DuplicateKey ? new Conflict("Already exists") : undefined),
+    onError: (original, { error, request }) => {
+        if (error.status >= 500) console.error(request.method, request.url, original);
+    },
+});
+```
 
-### 🔄 Workflow Triggers
-The workflow runs on:
-- Changes to `src/**`, `types/**`, `package.json` or `package-lock.json` on the `main` branch
-- A manual run from the Actions tab
+Both `map` and a format function are synchronous; if one of them fails, the response is a
+generic 500. The response does not wait for `onError`, and its failures are ignored.
 
-## Docs
+In TypeScript, give the type of the request to read it: `errorHandler<Request>({ ... })`.
 
-[**HTTP code responses**](https://developer.mozilla.org/es/docs/Web/HTTP/Status)
+## Errors of other libraries
 
-## HTTP Code Responses List
+| Thrown value | Result |
+| --- | --- |
+| Error of [http-errors](https://www.npmjs.com/package/http-errors), including those of `express.json()` | Same status, headers and `expose` |
+| [Boom](https://www.npmjs.com/package/@hapi/boom) error | Same status and headers, message sent below 500 |
+| Error of an earlier version of this library | Same status, name and message |
+| `URIError` with status 400 | `BadRequest` |
+| Anything else | Hidden `InternalServerError` with the value as `cause` |
 
-| Code | Name | Description |
-|------|------|-------------|
-| 300 | MultipleChoice | Indica múltiples opciones para el recurso que el cliente puede seguir. |
-| 301 | MovedPermanently | Este y todos los futuros pedidos deben dirigirse a la URI dada. |
-| 302 | Found | El recurso se encuentra temporalmente en una URI diferente. |
-| 303 | SeeOther | La respuesta a la solicitud se puede encontrar bajo otra URI utilizando el método GET. |
-| 304 | NotModified | El recurso no se ha modificado desde la última petición. |
-| 305 | UseProxy | Debe accederse al recurso solicitado a través del proxy proporcionado por la ubicación del campo de encabezado. |
-| 307 | TemporaryRedirect | El recurso se encuentra temporalmente en una URI diferente, pero futuras solicitudes aún deben usar la URI original. |
-| 308 | PermanentRedirect | Este y todos los futuros pedidos deben dirigirse a la URI dada, que es idéntica a la de Moved Permanently (301), pero con garantía de que el método y el cuerpo no cambiarán durante la redirección. |
-| 400 | BadRequest | La solicitud no pudo ser entendida por el servidor debido a una sintaxis malformada. |
-| 401 | Unauthorized | La solicitud requiere autenticación del usuario. |
-| 402 | PaymentRequired | Reservado para uso futuro. |
-| 403 | Forbidden | El servidor entendió la solicitud, pero se niega a cumplirla. |
-| 404 | NotFound | El servidor no encontró nada que coincida con la URI de la solicitud. |
-| 405 | MethodNotAllowed | El método especificado en la solicitud no está permitido para el recurso identificado por la URI de la solicitud. |
-| 406 | NotAcceptable | El recurso identificado por la solicitud sólo es capaz de generar respuestas con características de contenido no aceptables según los encabezados de aceptación enviados en la solicitud. |
-| 407 | ProxyAuthenticationRequired | La solicitud requiere autenticación del usuario a través de un proxy. |
-| 408 | RequestTimeout | El cliente no produjo una solicitud dentro del tiempo que el servidor estaba preparado para esperar. |
-| 409 | Conflict | La solicitud no pudo completarse debido a un conflicto con el estado actual del recurso. |
-| 410 | Gone | El recurso solicitado ya no está disponible en el servidor y no hay ninguna dirección de reenvío conocida. |
-| 411 | LengthRequired | El servidor se niega a aceptar la solicitud sin un encabezado de longitud de contenido definido. |
-| 412 | PreconditionFailed | El servidor no cumple con una de las precondiciones que el solicitante puso en los campos de encabezado de la solicitud. |
-| 413 | PayloadTooLarge | La entidad de solicitud es más grande de lo que el servidor está dispuesto o puede procesar. |
-| 414 | UriTooLong | La URI proporcionada era demasiado larga para que el servidor la procesara. |
-| 415 | UnsupportedMediaType | La entidad tiene un tipo de medio que el servidor o recurso no soporta. |
-| 416 | RequestedRangeNotSatisfiable | Ninguna parte del rango especificado en el encabezado Range está disponible para el recurso solicitado. |
-| 417 | ExpectationFailed | El servidor no puede cumplir con las expectativas indicadas en el encabezado Expect de la solicitud. |
-| 418 | ImATeapot| Este código fue definido en 1998 como una broma del Día de los Inocentes, en RFC2324, Hyper Text Coffee Pot Control Protocol, y no se espera que sea implementado por servidores HTTP reales.
-| 421 | MisdirectedRequest | La solicitud fue dirigida a un servidor que no es capaz de producir una respuesta. |
-| 422 | UnprocessableEntity | La entidad de solicitud está bien formada pero fue imposible seguir las instrucciones contenidas en ella. |
-| 423 | Locked | El recurso al que se está teniendo acceso está bloqueado. |
-| 424 | FailedDependency | La solicitud falló debido a un fallo en una solicitud previa. |
-| 426 | UpgradeRequired | El cliente debe cambiar a un protocolo diferente. |
-| 428 | PreconditionRequired | El servidor requiere que la petición del cliente sea condicional. |
-| 429 | TooManyRequests | El usuario ha enviado demasiadas solicitudes en un periodo de tiempo dado. |
-| 431 | RequestHeaderFieldsTooLarge | El servidor no está dispuesto a procesar la solicitud porque uno o más campos de encabezado son demasiado grandes. |
-| 451 | UnavailableForLegalReasons | El servidor no puede o no procesará la solicitud debido a un conflicto legal con el acceso al recurso. |
-| 500 | InternalServerError | Un error genérico, dado cuando se produjo una condición inesperada y no hay una especificación más precisa. |
-| 501 | NotImplemented | El servidor no reconoce el método de solicitud, o le falta la capacidad para cumplir la solicitud. |
-| 502 | BadGateway | Mientras actuaba como gateway o proxy, el servidor recibió una respuesta inválida del servidor aguas arriba al intentar cumplir la solicitud. |
-| 503 | ServiceUnavailable | El servidor no puede manejar la solicitud (porque está sobrecargado o en mantenimiento). Generalmente, este es un estado temporal. |
-| 504 | GatewayTimeout | Mientras actuaba como gateway o proxy, el servidor no recibió una respuesta a tiempo del servidor aguas arriba al intentar cumplir la solicitud. |
-| 505 | HttpVersionNotSupported | El servidor no soporta la versión del protocolo HTTP utilizada en la solicitud. |
-| 506 | VariantAlsoNegotiates | La negociación de contenido para la representación del recurso resulta en una referencia circular. |
-| 507 | InsufficientStorage | El servidor es incapaz de almacenar la representación necesaria para completar la solicitud. |
-| 508 | LoopDetected | El servidor detectó un bucle infinito mientras procesaba una solicitud con "Depth: infinity". Esto se proporciona para compatibilidad con antiguos clientes WebDAV que no soportan el encabezado Depth en "If" para "copy" y "move" o para clientes que crean ciclos de referencias infinitas.
-| 510 | NotExtended | Se requiere más extensión para cumplir con la solicitud. |
-| 511 | NetworkAuthenticationRequired | El cliente necesita autenticarse para obtener acceso a la red. |
+A `status` or `statusCode` property alone is not trusted: the error of an HTTP client carries
+the status of another server.
 
-## Changelog
+## Without Express
 
-See [CHANGELOG.md](CHANGELOG.md) for a detailed history of changes to this project.
+`toHttpError(value)` converts any value, `toProblem(error)` builds the problem document, and
+`renderError(value, options, context)` returns the status, headers and body to write:
 
-## Contributing
+```js
+import { renderError } from "http-response-client";
 
-We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details on how to get started.
+const { status, headers, body } = renderError(new Error("database down"));
+// status 500, content-type application/problem+json, without the message
+```
 
-## Issues
+## Errors
 
-Looking to contribute? Look for the label.
+| Status | Class | Title | `name` when it differs |
+| --- | --- | --- | --- |
+| 300 | `MultipleChoice` | Multiple Choices |  |
+| 301 | `MovedPermanently` | Moved Permanently |  |
+| 302 | `Found` | Found |  |
+| 303 | `SeeOther` | See Other |  |
+| 304 | `NotModified` | Not Modified |  |
+| 305 | `UseProxy` | Use Proxy |  |
+| 307 | `TemporaryRedirect` | Temporary Redirect |  |
+| 308 | `PermanentRedirect` | Permanent Redirect |  |
+| 400 | `BadRequest` | Bad Request |  |
+| 401 | `Unauthorized` | Unauthorized |  |
+| 402 | `PaymentRequired` | Payment Required |  |
+| 403 | `Forbidden` | Forbidden |  |
+| 404 | `NotFound` | Not Found |  |
+| 405 | `MethodNotAllowed` | Method Not Allowed |  |
+| 406 | `NotAcceptable` | Not Acceptable |  |
+| 407 | `ProxyAuthenticationRequired` | Proxy Authentication Required |  |
+| 408 | `RequestTimeout` | Request Timeout |  |
+| 409 | `Conflict` | Conflict |  |
+| 410 | `Gone` | Gone |  |
+| 411 | `LengthRequired` | Length Required |  |
+| 412 | `PreconditionFailed` | Precondition Failed |  |
+| 413 | `PayloadTooLarge` | Content Too Large |  |
+| 414 | `UriTooLong` | URI Too Long |  |
+| 415 | `UnsupportedMediaType` | Unsupported Media Type |  |
+| 416 | `RequestedRangeNotSatisfiable` | Range Not Satisfiable |  |
+| 417 | `ExpectationFailed` | Expectation Failed |  |
+| 418 | `ImATeapot` | I'm a Teapot | `IAmATeapot` |
+| 421 | `MisdirectedRequest` | Misdirected Request |  |
+| 422 | `UnprocessableEntity` | Unprocessable Content |  |
+| 423 | `Locked` | Locked |  |
+| 424 | `FailedDependency` | Failed Dependency |  |
+| 425 | `TooEarly` | Too Early |  |
+| 426 | `UpgradeRequired` | Upgrade Required | `Upgrade Required` |
+| 428 | `PreconditionRequired` | Precondition Required |  |
+| 429 | `TooManyRequests` | Too Many Requests | `Too Many Requests` |
+| 431 | `RequestHeaderFieldsTooLarge` | Request Header Fields Too Large |  |
+| 451 | `UnavailableForLegalReasons` | Unavailable For Legal Reasons |  |
+| 500 | `InternalServerError` | Internal Server Error |  |
+| 501 | `NotImplemented` | Not Implemented |  |
+| 502 | `BadGateway` | Bad Gateway |  |
+| 503 | `ServiceUnavailable` | Service Unavailable |  |
+| 504 | `GatewayTimeout` | Gateway Timeout |  |
+| 505 | `HttpVersionNotSupported` | HTTP Version Not Supported |  |
+| 506 | `VariantAlsoNegotiates` | Variant Also Negotiates |  |
+| 507 | `InsufficientStorage` | Insufficient Storage |  |
+| 508 | `LoopDetected` | Loop Detected |  |
+| 510 | `NotExtended` | Not Extended |  |
+| 511 | `NetworkAuthenticationRequired` | Network Authentication Required |  |
 
-### 🐛 Bugs
+## Migrating from errorCatcher
 
-Please file an issue for bugs, missing documentation, or unexpected behavior.
+`middlewares.errorCatcher` still works and is deprecated. It sends the message of every error,
+internal ones included.
 
-[**See Bugs**](https://github.com/hector-ae21/http-response-client/issues)
+```js
+// Before
+app.use((error, request, response, next) => {
+    client.middlewares.errorCatcher(error, response);
+});
 
-### 💡 Feature Requests
+// After
+app.use(errorHandler({ format: "classic" }));
+```
 
-Please file an issue to suggest new features. Vote on feature requests by adding
-a 👍. This helps maintainers prioritize what to work on.
+With `format: "classic"` the body keeps the `{ name, message }` shape, and unknown and server
+errors no longer show their own name and message. Remove the option to answer with problem
+documents. The default export (`client.errors`, `client.createError`, `client.isHttpError`)
+keeps working.
 
-[**See Feature Requests**](https://github.com/hector-ae21/http-response-client/issues)
+## Project
 
-## Contributors
+- [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
 
-<!-- Do not remove or modify this section -->
-<table>
-  <tbody>
-    <tr>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/hector-ae21"><img src="https://avatars.githubusercontent.com/u/87265357?v=4" width="100px;" alt="Hector L. Arrechea"/><br /><sub><b>Hector L. Arrechea</b></sub></a><br /><a title="Code">💻</a> <a title="Documentation">📖</a> <a title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a> <a title="Tests">⚠️</a></td>
-    </tr>
-  </tbody>
-</table>
+If this project is useful to you, you can support its maintenance on
+[Ko-fi](https://ko-fi.com/hectorae21).
 
-<!-- ALL-CONTRIBUTORS-LIST:END -->
-
-## Support
-
-If this project is useful to you, you can support its maintenance on [Ko-fi](https://ko-fi.com/hectorae21).
-
-## LICENSE
+## License
 
 [MIT](LICENSE)

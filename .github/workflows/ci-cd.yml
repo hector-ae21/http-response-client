@@ -36,11 +36,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build project
-        run: npm run build
-
-      - name: Run tests
-        run: npm test
+      - name: Verify
+        run: npm run verify
 
       - name: Get current version
         id: current
@@ -49,8 +46,8 @@ jobs:
           NAME=$(node -p 'require("./package.json").name')
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          echo "📦 Package: $NAME"
-          echo "🏷️  Version: $VERSION"
+          echo "Package: $NAME"
+          echo "Version: $VERSION"
 
       - name: Check if version already published
         id: version-check
@@ -66,18 +63,18 @@ jobs:
           fi
           if [ "$PUBLISHED" = "${{ steps.current.outputs.version }}" ]; then
             echo "exists=true" >> $GITHUB_OUTPUT
-            echo "⚠️  Version ${{ steps.current.outputs.version }} already exists on npm"
+            echo "Version ${{ steps.current.outputs.version }} already exists on npm"
           else
             echo "exists=false" >> $GITHUB_OUTPUT
-            echo "✅ Version ${{ steps.current.outputs.version }} is new"
+            echo "Version ${{ steps.current.outputs.version }} is new"
           fi
 
       - name: Publish to NPM
         if: steps.version-check.outputs.exists == 'false'
         run: |
-          echo "🚀 Publishing ${{ steps.current.outputs.name }}@${{ steps.current.outputs.version }} to npm..."
+          echo "Publishing ${{ steps.current.outputs.name }}@${{ steps.current.outputs.version }} to npm..."
           npm publish
-          echo "✅ Successfully published to npm!"
+          echo "Successfully published to npm!"
 
       - name: Create git tag
         if: steps.version-check.outputs.exists == 'false'
@@ -86,42 +83,41 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          
+
           TAG="v${{ steps.current.outputs.version }}"
           echo "Creating tag: $TAG"
-          
+
           git fetch --tags --force
-          
+
           if git rev-parse "$TAG" >/dev/null 2>&1; then
-            echo "⚠️  Tag $TAG already exists locally"
+            echo "Tag $TAG already exists locally"
           elif git ls-remote --tags origin | grep -q "refs/tags/$TAG"; then
-            echo "⚠️  Tag $TAG already exists in remote"
+            echo "Tag $TAG already exists in remote"
           else
             git tag -a "$TAG" -m "Release $TAG"
             git push origin "$TAG"
-            echo "✅ Tag $TAG created and pushed"
+            echo "Tag $TAG created and pushed"
           fi
 
       - name: Skip publish - Version exists
         if: steps.version-check.outputs.exists == 'true'
-        run: echo "⏭️  Skipping publish - Version ${{ steps.current.outputs.version }} already exists on npm"
+        run: echo "Skipping publish - Version ${{ steps.current.outputs.version }} already exists on npm"
 
       - name: Generate summary
         if: always()
         run: |
-          echo "# 📦 npm Publish Summary" >> $GITHUB_STEP_SUMMARY
+          echo "# npm Publish Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Package:** ${{ steps.current.outputs.name }}" >> $GITHUB_STEP_SUMMARY
           echo "**Version:** ${{ steps.current.outputs.version }}" >> $GITHUB_STEP_SUMMARY
           echo "**Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
           echo "**Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          
-          if [ "${{ steps.version-check.outputs.exists }}" == "true" ]; then
-            echo "⏭️ **Status:** Skipped - Version already exists on npm" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "✅ **Status:** Published successfully to npm!" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "🔗 **View on npm:** https://www.npmjs.com/package/${{ steps.current.outputs.name }}" >> $GITHUB_STEP_SUMMARY
-          fi
 
+          if [ "${{ steps.version-check.outputs.exists }}" == "true" ]; then
+            echo "**Status:** Skipped - Version already exists on npm" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "**Status:** Published successfully to npm!" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "**View on npm:** https://www.npmjs.com/package/${{ steps.current.outputs.name }}" >> $GITHUB_STEP_SUMMARY
+          fi

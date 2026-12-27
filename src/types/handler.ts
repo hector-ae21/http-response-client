@@ -1,0 +1,62 @@
+import type { HttpError } from "../core/http-error.js";
+import type { HttpHeaders } from "./errors.js";
+
+/** What is known about the request that failed. */
+export interface ErrorContext<Request = unknown> {
+    request?: Request;
+}
+
+/** Context received by a format function. */
+export interface FormatContext<Request = unknown> extends ErrorContext<Request> {
+    /** Whether the details of this error may be sent. */
+    expose: boolean;
+}
+
+/** Response body produced by a format function. */
+export interface FormattedBody {
+    /** A string is sent as is, any other value is serialised as JSON. */
+    body: unknown;
+    /** Defaults to application/json. */
+    contentType?: string;
+}
+
+/** Custom response format. */
+export type ErrorFormatter<Request = unknown> = (
+    error: HttpError,
+    context: FormatContext<Request>,
+) => FormattedBody;
+
+/** Format of the error responses. */
+export type ErrorFormat<Request = unknown> = "problem" | "classic" | ErrorFormatter<Request>;
+
+/** Turns a thrown value into an HTTP error, or returns undefined to leave it to the next one. */
+export type ErrorMapper<Request = unknown> = (
+    value: unknown,
+    context: ErrorContext<Request>,
+) => HttpError | undefined;
+
+/** Second argument of the onError option. */
+export interface ErrorReport<Request = unknown> {
+    error: HttpError;
+    request?: Request;
+}
+
+/** Options shared by every error handler. */
+export interface ErrorHandlerOptions<Request = unknown> {
+    /** Defaults to "problem". */
+    format?: ErrorFormat<Request>;
+    /** Overrides the expose rule of the errors. */
+    expose?: boolean | ((error: HttpError, original: unknown) => boolean);
+    /** Mappers applied, in order, before the built-in conversion. */
+    map?: ErrorMapper<Request> | readonly ErrorMapper<Request>[];
+    /** Called once for each error. The response does not wait for it. */
+    onError?: (original: unknown, report: ErrorReport<Request>) => unknown;
+}
+
+/** Response of an error, ready to be written by an adapter. */
+export interface RenderedError {
+    status: number;
+    headers: HttpHeaders;
+    body: string | null;
+    error: HttpError;
+}

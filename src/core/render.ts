@@ -1,0 +1,157 @@
+import type {
+    ErrorContext,
+    ErrorFormat,
+    ErrorHandlerOptions,
+    RenderedError,
+} from "../types/handler.js";
+import { definitions, unexpectedMessage, unexpectedName } from "./definitions.js";
+import { safeHeaders } from "./headers.js";
+import { isErrorStatus, isHttpError, type HttpError } from "./http-error.js";
+import { toProblem } from "./problem.js";
+import { InternalServerError } from "./server-errors.js";
+import { toHttpError } from "./to-http-error.js";
+
+const json = "application/json";
+const headerText = /^[\t\x20-\x7e]+$/;
+
+const muteRejection = (value: unknown): boolean => {
+    const thenable = value as PromiseLike<unknown> | null | undefined;
+    if (typeof thenable?.then !== "function") return false;
+    thenable.then(undefined, () => undefined);
+    return true;
+};
+
+const synchronous = <Value>(value: Value): Value => {
+    if (muteRejection(value)) throw new TypeError("map and format must be synchronous");
+    return value;
+};
+
+/**
+ * Applies the map option and then the built-in conversion. A mapper that fails gives a hidden
+ * 500 whose cause is the failure.
+ *
+ * @param value - The thrown value.
+ * @param options - Handler options.
+ * @param context - Request context.
+ * @returns The error to answer with.
+ */
+export const resolveError = <Request>(
+    value: unknown,
+    options: ErrorHandlerOptions<Request>,
+    context: ErrorContext<Request>,
+): HttpError => {
+    try {
+        for (const map of [options.map ?? []].flat()) {
+            const mapped = synchronous(map(value, context));
+            if (isHttpError(mapped)) return mapped;
+        }
+    } catch (failure) {
+        return new InternalServerError({ cause: failure });
+    }
+    return toHttpError(value);
+};
+
+/**
+ * Calls the onError option without waiting for it and without letting it fail.
+ *
+ * @param original - The thrown value.
+ * @param error - The error being answered.
+ * @param options - Handler options.
+ * @param context - Request context.
+ */
+export const reportError = <Request>(
+    original: unknown,
+    error: HttpError,
+    options: ErrorHandlerOptions<Request>,
+    context: ErrorContext<Request>,
+): void => {
+    try {
+        muteRejection(options.onError?.(original, { error, request: context.request }));
+    } catch {
+        return;
+    }
+};
+
+const isExposed = <Request>(
+    error: HttpError,
+    original: unknown,
+    expose: ErrorHandlerOptions<Request>["expose"],
+): boolean => {
+    if (typeof expose !== "function") return expose ?? error.expose;
+    try {
+        return expose(error, original) === true;
+    } catch {
+        return false;
+    }
+};
+
+const write = <Request>(
+    error: HttpError,
+    expose: boolean,
+    format: ErrorFormat<Request>,
+    context: ErrorContext<Request>,
+): Omit<RenderedError, "error"> => {
+    const status = isErrorStatus(error.status) ? error.status : 500;
+    const headers = safeHeaders(error.headers);
+    if (status === 304) return { status, headers, body: null };
+
+    let body: string | null;
+    let contentType = json;
+    if (typeof format === "function") {
+        const formatted = synchronous(format(error, { ...context, expose }));
+        const content = formatted.body;
+        body =
+            typeof content === "string"
+                ? content
+                : content === null
+                  ? null
+                  : (JSON.stringify(content) ?? null);
+        if (formatted.contentType && headerText.test(formatted.contentType)) {
+            contentType = formatted.contentType;
+        }
+    } else if (format === "classic") {
+        const definition = definitions[status];
+        body = JSON.stringify(
+            expose
+                ? error.response
+                : {
+                      name: definition?.name ?? unexpectedName,
+                      message: definition?.message ?? unexpectedMessage,
+                  },
+        );
+    } else {
+        body = JSON.stringify(toProblem(error, { expose }));
+        contentType = "application/problem+json";
+    }
+
+    if (body !== null) headers["content-type"] = contentType;
+    return { status, headers, body };
+};
+
+/**
+ * Builds the response of a thrown value: the single implementation behind every adapter. It does
+ * not throw: a map or format option that fails gives a generic 500.
+ *
+ * @param value - The thrown value.
+ * @param options - Handler options.
+ * @param context - Request context.
+ * @returns Status, headers, body and the error behind them.
+ */
+export const renderError = <Request = unknown>(
+    value: unknown,
+    options: ErrorHandlerOptions<Request> = {},
+    context: ErrorContext<Request> = {},
+): RenderedError => {
+    let error = resolveError(value, options, context);
+    let response: Omit<RenderedError, "error">;
+    try {
+        const expose = isExposed(error, value, options.expose);
+        response = write(error, expose, options.format ?? "problem", context);
+    } catch (failure) {
+        error = new InternalServerError({ cause: failure });
+        const fallback = options.format === "classic" ? "classic" : "problem";
+        response = write(error, false, fallback, context);
+    }
+    reportError(value, error, options, context);
+    return { ...response, error };
+};

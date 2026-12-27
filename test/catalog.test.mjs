@@ -107,6 +107,23 @@ test("falls back to the default message when the message function fails", () => 
     assert.equal(errors.NO_TEXT({ count: 3 }).message, notFoundMessage);
 });
 
+test("takes an Error given as params as the cause", () => {
+    const cause = Object.assign(new Error("secret"), { id: "s3cr3t" });
+
+    for (const [factory, message] of [
+        [errors.USER_NOT_FOUND, notFoundMessage],
+        [errors.BROKEN, notFoundMessage],
+        [errors.GUARDED, "Guarded"],
+    ]) {
+        const error = factory(cause);
+
+        assert.deepEqual([error.message, error.cause, error.params], [message, cause, undefined]);
+        assert.ok(!JSON.stringify(toProblem(error)).includes("s3cr3t"));
+    }
+    const error = errors.USER_NOT_FOUND(cause, { cause: new Error("other"), details: 1 });
+    assert.deepEqual([error.cause, error.details], [cause, 1]);
+});
+
 test("rejects invalid definitions when they are declared", () => {
     for (const definition of [
         { message: "x" },

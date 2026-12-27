@@ -1,3 +1,4 @@
+import { attempt, isInstanceOf } from "../core/inspect.js";
 import { renderError } from "../core/render.js";
 import type { FetchHandler } from "../types/fetch.js";
 import type { ErrorHandlerOptions } from "../types/handler.js";
@@ -13,7 +14,7 @@ const signals = new Set([
 ]);
 
 const isFrameworkSignal = (value: unknown): boolean => {
-    const digest = (value as { digest?: unknown } | null | undefined)?.digest;
+    const digest = attempt(() => (value as { digest?: unknown } | null | undefined)?.digest);
     return typeof digest === "string" && (digest.startsWith("NEXT_") || signals.has(digest));
 };
 
@@ -55,7 +56,7 @@ export const withErrors =
         try {
             return await handler(...args);
         } catch (error) {
-            if (error instanceof Response) return error;
+            if (isInstanceOf(error, Response)) return error;
             if (isFrameworkSignal(error)) throw error;
             return errorResponse(error, options, args[0]);
         }

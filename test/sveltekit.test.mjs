@@ -71,6 +71,23 @@ describe("SvelteKit", () => {
         assert.equal((await response.json()).detail, "body is too large");
     });
 
+    test("does not take a plain result of another client for an error", async () => {
+        const body = { message: marker };
+        const extra = Object.assign(new KitError(404, body), { headers: {} });
+        const client = Object.assign(new Error(marker), {
+            status: 404,
+            text: marker,
+            response: {},
+        });
+
+        for (const value of [{ status: 404, body }, extra, client]) {
+            const response = await answer(value);
+
+            assert.equal(response.status, 500);
+            assert.ok(!(await response.text()).includes(marker));
+        }
+    });
+
     test("returns a thrown response", async () => {
         const thrown = new Response("own", { status: 409 });
 

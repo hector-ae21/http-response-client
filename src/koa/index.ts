@@ -1,5 +1,6 @@
 import { NotFound } from "../core/client-errors.js";
 import { mergeVary, staleHeadersOf } from "../core/headers.js";
+import { isError } from "../core/inspect.js";
 import { renderWith, reportError, resolveError } from "../core/render.js";
 import type { ErrorHandlerOptions, RenderedError } from "../types/handler.js";
 import type { KoaContextLike, KoaMiddleware, KoaRequestLike } from "../types/koa.js";
@@ -8,7 +9,7 @@ export type * from "../types/handler.js";
 export type { KoaContextLike, KoaMiddleware, KoaRequestLike } from "../types/koa.js";
 
 const emit = <Request>(context: KoaContextLike<Request>, value: unknown): void => {
-    const error = value instanceof Error ? value : new Error("non-error thrown", { cause: value });
+    const error = isError(value) ? value : new Error("non-error thrown", { cause: value });
     try {
         context.app.emit("error", error, context);
     } catch {
@@ -20,7 +21,10 @@ const write = <Request>(
     context: KoaContextLike<Request>,
     { status, headers, body }: RenderedError,
 ): void => {
-    for (const name of [...staleHeadersOf(status), "content-type"]) context.remove(name);
+    const cacheControl = context.res.getHeader?.("cache-control");
+    for (const name of [...staleHeadersOf(status, cacheControl), "content-type"]) {
+        context.remove(name);
+    }
     for (const [name, value] of Object.entries(headers)) {
         context.set(
             name,

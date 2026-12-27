@@ -12,6 +12,7 @@ export interface FastifyReplyLike {
     readonly raw: {
         readonly headersSent: boolean;
         readonly writableEnded: boolean;
+        statusMessage?: string;
         removeHeader(name: string): unknown;
         destroy(): unknown;
     };

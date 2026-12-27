@@ -8,6 +8,7 @@ const reserved = new Set([
     "content-type",
     "content-length",
     "content-encoding",
+    "trailer",
     "transfer-encoding",
 ]);
 
@@ -40,19 +41,41 @@ export const staleHeaders: readonly string[] = [
     "etag",
     "expires",
     "last-modified",
+    "trailer",
     "transfer-encoding",
 ];
 
 const cacheHeaders = new Set(["cache-control", "etag", "expires", "last-modified"]);
 
+const restrictive = new Set(["no-store", "no-cache", "private"]);
+
+const forbidsSharedCaching = (cacheControl: unknown): boolean =>
+    [cacheControl]
+        .flat()
+        .some(
+            (value) =>
+                typeof value === "string" &&
+                value
+                    .split(",")
+                    .some((directive) => restrictive.has(directive.trim().toLowerCase())),
+        );
+
 /**
- * Stale headers of an error response. A 304 keeps the ones that describe the cached copy.
+ * Stale headers of an error response. A 304 keeps the ones that describe the cached copy, and a
+ * Cache-Control with no-store, no-cache or private is always kept.
  *
  * @param status - Status of the response.
+ * @param cacheControl - Cache-Control already set on the response.
  * @returns Names of the headers to remove.
  */
-export const staleHeadersOf = (status: number): readonly string[] =>
-    status === 304 ? staleHeaders.filter((name) => !cacheHeaders.has(name)) : staleHeaders;
+export const staleHeadersOf = (status: number, cacheControl?: unknown): readonly string[] => {
+    const keepsCacheControl = forbidsSharedCaching(cacheControl);
+    return staleHeaders.filter(
+        (name) =>
+            !(status === 304 && cacheHeaders.has(name)) &&
+            !(keepsCacheControl && name === "cache-control"),
+    );
+};
 
 /**
  * Builds the headers of an error from its headers option and its header shortcuts.

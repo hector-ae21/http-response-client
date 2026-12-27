@@ -1,5 +1,6 @@
 import { mergeVary, staleHeadersOf } from "../core/headers.js";
 import { renderWith, reportError, resolveError } from "../core/render.js";
+import { resetStatusMessage } from "../node/status-message.js";
 import type { ErrorConversion } from "../types/conversion.js";
 import type { FastifyReplyLike } from "../types/fastify.js";
 import type { ErrorContext, ErrorHandlerOptions } from "../types/handler.js";
@@ -28,8 +29,10 @@ export const sendReply = <Request>(
         return;
     }
     const { status, headers, body } = renderWith(error, options, context, convert);
+    resetStatusMessage(reply.raw);
     reply.code(status);
-    for (const name of [...staleHeadersOf(status), "content-type"]) {
+    const cacheControl = reply.getHeader?.("cache-control");
+    for (const name of [...staleHeadersOf(status, cacheControl), "content-type"]) {
         reply.removeHeader(name);
         reply.raw.removeHeader(name);
     }

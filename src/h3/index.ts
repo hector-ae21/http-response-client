@@ -2,7 +2,8 @@ import { createError } from "../core/create-error.js";
 import { NotFound } from "../core/client-errors.js";
 import { mergeVary, staleHeadersOf } from "../core/headers.js";
 import { renderWith } from "../core/render.js";
-import type { HttpError } from "../core/http-error.js";
+import { isHttpError, type HttpError } from "../core/http-error.js";
+import { attempt } from "../core/inspect.js";
 import { toHeaders } from "../fetch/response.js";
 import { respond } from "../node/respond.js";
 import type { H3ErrorHandler, H3EventLike, H3Internals } from "../types/h3.js";
@@ -14,14 +15,16 @@ export type { H3ErrorHandler, H3EventLike } from "../types/h3.js";
 const text = (value: unknown): string | undefined =>
     typeof value === "string" && value !== "" ? value : undefined;
 
-const isH3Error = (value: unknown): value is Error & Record<string, unknown> => {
-    if (!(value instanceof Error)) return false;
-    const constructor = value.constructor as { __h3_error__?: unknown };
-    return (
-        constructor.__h3_error__ === true ||
-        (value.name === "HTTPError" && typeof (value as { status?: unknown }).status === "number")
-    );
-};
+const isH3Error = (value: unknown): value is Error & Record<string, unknown> =>
+    attempt(() => {
+        if (!(value instanceof Error) || isHttpError(value)) return false;
+        const constructor = value.constructor as { __h3_error__?: unknown };
+        return (
+            constructor.__h3_error__ === true ||
+            (value.name === "HTTPError" &&
+                typeof (value as { status?: unknown }).status === "number")
+        );
+    }) === true;
 
 const message = (error: Record<string, unknown>, status: number): string | undefined => {
     const statusText = text(error.statusText) ?? text(error.statusMessage);
@@ -31,7 +34,14 @@ const message = (error: Record<string, unknown>, status: number): string | undef
 };
 
 const fromH3Error = (value: unknown): HttpError | undefined => {
-    if (!isH3Error(value) || value.unhandled === true) return undefined;
+    if (!isH3Error(value)) return undefined;
+    if (
+        value.status === 404 &&
+        (value.message ?? "").startsWith("Cannot find any route matching ")
+    ) {
+        return new NotFound({ cause: value });
+    }
+    if (value.unhandled === true) return undefined;
     const status = (value.status ?? value.statusCode) as number;
     if (!(status >= 400 && status <= 599)) return undefined;
     const headers = value.headers instanceof Headers ? value.headers : undefined;
@@ -47,14 +57,19 @@ const fromH3Error = (value: unknown): HttpError | undefined => {
     });
 };
 
-const thrown = (value: unknown): unknown =>
-    isH3Error(value) && value.unhandled === true && value.cause !== undefined ? value.cause : value;
+const thrown = (value: unknown): unknown => {
+    const cause = attempt(() =>
+        isH3Error(value) && value.unhandled === true ? value.cause : undefined,
+    );
+    return cause === undefined ? value : cause;
+};
 
 const isWebRequest = (event: H3Internals): boolean => typeof event.req?.headers?.get === "function";
 
 const toResponse = (rendered: RenderedError, staged: Headers | undefined): Response => {
     const headers = new Headers(staged);
-    for (const name of [...staleHeadersOf(rendered.status), "content-type"]) headers.delete(name);
+    const stale = staleHeadersOf(rendered.status, headers.get("cache-control"));
+    for (const name of [...stale, "content-type"]) headers.delete(name);
     for (const [name, value] of toHeaders(rendered)) {
         if (name === "set-cookie") headers.append(name, value);
         else headers.set(name, name === "vary" ? mergeVary(headers.get(name), value) : value);
@@ -93,14 +108,8 @@ const answer = <Event>(
  */
 export const errorHandler =
     <Event = H3EventLike>(options: ErrorHandlerOptions<Event> = {}): H3ErrorHandler<Event> =>
-    (error, event) => {
-        const value = thrown(error);
-        const missing =
-            isH3Error(value) &&
-            value.status === 404 &&
-            (value.message ?? "").startsWith("Cannot find any route matching ");
-        return answer(missing ? new NotFound({ cause: value }) : value, event, options, true);
-    };
+    (error, event) =>
+        answer(thrown(error), event, options, true);
 
 /**
  * Wraps an event handler of h3 1 or 2 so that what it throws is answered before h3 replaces it.

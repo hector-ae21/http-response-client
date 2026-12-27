@@ -1,10 +1,12 @@
 import { BadRequest } from "../core/client-errors.js";
-import { mergeVary } from "../core/headers.js";
+import { mergeVary, safeHeaders, staleHeadersOf } from "../core/headers.js";
 import type { HttpError } from "../core/http-error.js";
+import { attempt, isError, isUpstreamError } from "../core/inspect.js";
 import { escapeSegment, toFragment } from "../core/pointer.js";
 import { isRecord } from "../core/record.js";
 import { renderWith } from "../core/render.js";
 import { maxIssues, validationIssue } from "../core/validation-issue.js";
+import type { HttpHeaders } from "../types/errors.js";
 import type { ErrorHandlerOptions } from "../types/handler.js";
 import type {
     HapiErrorHandler,
@@ -31,7 +33,8 @@ interface Boom {
 }
 
 const isBoom = (value: unknown): value is Boom =>
-    value instanceof Error && (value as { isBoom?: unknown }).isBoom === true;
+    attempt(() => value instanceof Error && (value as { isBoom?: unknown }).isBoom === true) ===
+    true;
 
 const pointerOf = (path: unknown): string => {
     const segments = Array.isArray(path) ? (path as PropertyKey[]) : [];
@@ -39,7 +42,8 @@ const pointerOf = (path: unknown): string => {
 };
 
 const fromValidation = (value: unknown): HttpError | undefined => {
-    if (!isRecord(value) || value.isBoom !== true || !Array.isArray(value.details)) {
+    if (!isError(value) || !isRecord(value)) return undefined;
+    if (value.isBoom !== true || !Array.isArray(value.details)) {
         return undefined;
     }
     const output = isRecord(value.output) ? value.output : {};
@@ -65,6 +69,23 @@ const ownHeaders = (boom: Boom): [string, string | string[]][] => {
         ]);
 };
 
+const isCorsHeader = (name: string): boolean =>
+    name === "vary" || name.startsWith("access-control-");
+
+const mergeHeaders = (boom: Boom, status: number, rendered: HttpHeaders): HttpHeaders => {
+    const own = safeHeaders(attempt(() => Object.fromEntries(ownHeaders(boom))) ?? {});
+    const upstream = isUpstreamError(boom);
+    const inherited = Object.entries(own).filter(([name]) => !upstream || isCorsHeader(name));
+    const merged = { ...Object.fromEntries(inherited), ...rendered };
+    if (rendered.vary !== undefined) merged.vary = mergeVary(own.vary, rendered.vary);
+    const stale = new Set(staleHeadersOf(status, own["cache-control"]));
+    return Object.fromEntries(
+        Object.entries(merged).filter(
+            ([name, value]) => !(stale.has(name) && String(own[name]) === String(value)),
+        ),
+    );
+};
+
 const write = (
     toolkit: HapiToolkitLike,
     body: string | null,
@@ -84,7 +105,9 @@ const write = (
  * Error handler for hapi 21, given to server.ext("onPreResponse"). It answers every Boom
  * response: the errors thrown by handlers, and the ones hapi makes for unknown routes, failed
  * validations and authentication. Other responses are left as they are, and the headers of the
- * Boom error are kept. A validation error that a failAction throws again is listed in the errors
+ * Boom error are kept, except those that would corrupt the problem or that describe another body,
+ * such as ETag or a Cache-Control that allows shared caching. When it reports the response of
+ * another service, only the CORS and Vary ones are kept. A validation error that a failAction throws again is listed in the errors
  * member.
  *
  * @param options - Handler options.
@@ -97,13 +120,9 @@ export const errorHandler =
     (request, toolkit) => {
         const { response } = request as { response?: unknown };
         if (!isBoom(response)) return toolkit.continue;
-        const inherited = Object.fromEntries(ownHeaders(response));
         const rendered = renderWith(response, options, { request }, fromValidation);
         const { status, headers, body } = rendered;
-        delete inherited["content-type"];
-        const merged = { ...inherited, ...headers };
-        if (headers.vary !== undefined) merged.vary = mergeVary(inherited.vary, headers.vary);
-        return write(toolkit, body, status, merged);
+        return write(toolkit, body, status, mergeHeaders(response, status, headers));
     };
 
 /**

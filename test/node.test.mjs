@@ -21,6 +21,11 @@ before(async () => {
             response.write("partial");
             throw new Error(marker);
         }
+        if (request.url === "/trailer") {
+            response.setHeader("trailer", "x-checksum");
+            response.statusMessage = "bad\r\nmessage";
+            throw new NotFound("trailer");
+        }
         if (request.url === "/ended") {
             response.end("done");
             throw new Error(marker);
@@ -62,4 +67,48 @@ test("leaves a finished response as it is", async () => {
 
     assert.equal((await get("/ended")).body, "done");
     assert.equal(reports.length, count + 1);
+});
+
+test("answers when the route set a Trailer and an invalid status message", async () => {
+    const response = await get("/trailer");
+
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.trailer, undefined);
+    assert.equal(JSON.parse(response.body).detail, "trailer");
+});
+
+const failing = (failures) => {
+    const calls = [];
+    const headers = new Map([["x-kept", "yes"]]);
+    const call = (name) => {
+        calls.push(name);
+        if (failures.includes(name)) throw new Error(marker);
+    };
+    const response = {
+        headersSent: false,
+        writableEnded: false,
+        statusCode: 200,
+        getHeaderNames: () => [...headers.keys()],
+        setHeader: (name, value) => {
+            if (name === "content-type") throw new Error(marker);
+            headers.set(name, value);
+        },
+        removeHeader: (name) => headers.delete(name),
+        end: () => call("end"),
+        destroy: () => call("destroy"),
+    };
+    return { response, headers, calls };
+};
+
+test("sends an empty 500 when the error cannot be written, or destroys", () => {
+    const written = failing([]);
+    sendError(written.response, new NotFound());
+
+    assert.equal(written.response.statusCode, 500);
+    assert.deepEqual([...written.headers], [["content-length", 0]]);
+    assert.deepEqual(written.calls, ["end"]);
+
+    const broken = failing(["end", "destroy"]);
+    assert.doesNotThrow(() => sendError(broken.response, new NotFound()));
+    assert.deepEqual(broken.calls, ["end", "destroy"]);
 });

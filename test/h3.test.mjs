@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import * as h3 from "h3";
 import { Conflict, Unauthorized } from "http-response-client";
+import { errorFromResponse } from "http-response-client/client";
 import { errorHandler, withErrors } from "http-response-client/h3";
 import { bridge, send, serve } from "./support/http.mjs";
 
@@ -22,6 +23,16 @@ const routes = {
     },
     "/server": () => {
         throw h3.createError({ status: 503, statusCode: 503, message: marker, data: marker });
+    },
+    "/remote": () => {
+        throw errorFromResponse({
+            status: 404,
+            headers: {},
+            body: {
+                name: "HTTPError",
+                message: `Cannot find any route matching ${marker}`,
+            },
+        });
     },
     "/own": () => {
         throw new Unauthorized({ authenticate: "Bearer" });
@@ -120,6 +131,19 @@ describe(`h3 ${major}`, () => {
         assert.equal(response.status, 404);
         assert.equal(response.document.title, "Not Found");
         assert.ok(!response.document.detail.includes("127.0.0.1"));
+    });
+
+    test("answers 502 for an error of another service that looks like one of h3", async () => {
+        const response = await get("/remote");
+
+        assert.equal(response.status, 502);
+        assert.ok(!response.body.includes(marker));
+    });
+
+    test("gives the error of h3 for an unknown route to onError", async () => {
+        await get("/nothing");
+
+        assert.match(reports.at(-1).original.message, /^Cannot find any (route|path) matching /);
     });
 
     test("keeps an error with a cause when the handler is wrapped", async () => {

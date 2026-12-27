@@ -20,10 +20,14 @@ export const toHeaders = ({ headers }: RenderedError): Headers => {
  * an error are written.
  *
  * @param rendered - Status and headers of the error.
+ * @param cacheControl - Cache-Control already set on the response.
  * @returns The stale headers, the content type and the names that the error replaces.
  */
-export const replacedHeaders = ({ status, headers }: RenderedError): readonly string[] => [
-    ...staleHeadersOf(status),
+export const replacedHeaders = (
+    { status, headers }: RenderedError,
+    cacheControl?: unknown,
+): readonly string[] => [
+    ...staleHeadersOf(status, cacheControl),
     "content-type",
     ...Object.keys(headers).filter((name) => name !== "set-cookie"),
 ];

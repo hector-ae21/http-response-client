@@ -2,6 +2,7 @@ import { BadRequest, UnprocessableEntity } from "../core/client-errors.js";
 import { createError } from "../core/create-error.js";
 import { mergeVary } from "../core/headers.js";
 import type { HttpError } from "../core/http-error.js";
+import { attempt, isError, isInstanceOf } from "../core/inspect.js";
 import { escapeSegment, toFragment } from "../core/pointer.js";
 import { isRecord } from "../core/record.js";
 import { renderWith } from "../core/render.js";
@@ -42,6 +43,16 @@ const failures = (value: Record<string, unknown>): Record<string, unknown>[] => 
 const hasOnly = (value: object, members: readonly string[]): boolean =>
     Object.keys(value).every((name) => members.includes(name));
 
+const isCustomStatus = (value: unknown): boolean =>
+    attempt(() => {
+        const { constructor } = value as { constructor?: unknown };
+        return (
+            typeof constructor === "function" &&
+            !Object.hasOwn(value as object, "constructor") &&
+            constructor.name === "ElysiaCustomStatusResponse"
+        );
+    }) === true;
+
 const fromStatus = (value: Record<string, unknown>): HttpError | undefined => {
     const { code, response } = value;
     if (typeof code !== "number" || !(code >= 300 && code <= 599)) return undefined;
@@ -68,10 +79,7 @@ const fromValidation = (value: Record<string, unknown>): HttpError => {
 
 const fromElysiaError = (value: unknown): HttpError | undefined => {
     if (!isRecord(value)) return undefined;
-    if (!(value instanceof Error)) {
-        const name = (value as object).constructor?.name;
-        return name === "ElysiaCustomStatusResponse" ? fromStatus(value) : undefined;
-    }
+    if (!isError(value)) return isCustomStatus(value) ? fromStatus(value) : undefined;
     const { code, status } = value as Error & { code?: unknown; status?: unknown };
     const message = text(value.message);
     if (code === "VALIDATION" && status === 422 && "validator" in value) {
@@ -96,9 +104,9 @@ const fromElysiaError = (value: unknown): HttpError | undefined => {
     return undefined;
 };
 
-const varyOf = (headers: Record<string, unknown>): unknown[] =>
+const headerOf = (headers: Record<string, unknown>, header: string): unknown[] =>
     Object.entries(headers)
-        .filter(([name]) => name.toLowerCase() === "vary")
+        .filter(([name]) => name.toLowerCase() === header)
         .map(([, value]) => value);
 
 const replace = <Incoming>(
@@ -125,19 +133,16 @@ export const errorHandler =
         options: ErrorHandlerOptions<Incoming> = {},
     ): ElysiaErrorHandler<Incoming> =>
     ({ error, request, set }) => {
-        if (error instanceof Response) return error;
-        const { code, constructor } = (error ?? {}) as {
-            code?: unknown;
-            constructor?: { name?: string };
-        };
-        if (constructor?.name === "ElysiaCustomStatusResponse" && (code as number) < 300) {
-            return undefined;
-        }
+        if (isInstanceOf(error, Response)) return error;
+        const code = attempt(() => (error as { code?: unknown } | null | undefined)?.code);
+        if (isCustomStatus(error) && (code as number) < 300) return undefined;
         const rendered = renderWith(error, options, { request }, fromElysiaError);
         const { vary } = rendered.headers;
         const headers = toHeaders(rendered);
-        if (vary !== undefined) headers.set("vary", mergeVary(...varyOf(set.headers), vary));
-        replace(set, replacedHeaders(rendered));
+        if (vary !== undefined) {
+            headers.set("vary", mergeVary(...headerOf(set.headers, "vary"), vary));
+        }
+        replace(set, replacedHeaders(rendered, headerOf(set.headers, "cache-control")));
         set.status = rendered.status;
         return new Response(rendered.body, { status: rendered.status, headers });
     };

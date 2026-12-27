@@ -155,6 +155,15 @@ describe("schemaErrors", () => {
         });
     }
 
+    test("maps an error class that does not extend Error", () => {
+        const original = new z.core.$ZodError([{ message: "bad", path: ["age"] }]);
+        const parsed = JSON.parse(JSON.stringify({ name: "$ZodError", issues: original.issues }));
+
+        assert.equal(original instanceof Error, false);
+        assert.equal(schemaErrors()(original).status, 422);
+        assert.equal(schemaErrors()(parsed), undefined);
+    });
+
     test("leaves other values", () => {
         const map = schemaErrors();
         const lookalike = Object.assign(new Error(), { name: "ZodError", issues: ["no"] });

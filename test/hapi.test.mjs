@@ -1,9 +1,12 @@
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import Boom from "@hapi/boom";
 import Hapi from "@hapi/hapi";
+import Wreck from "@hapi/wreck";
 import { Unauthorized } from "http-response-client";
 import { errorHandler } from "http-response-client/hapi";
+import { serve } from "./support/http.mjs";
 
 const marker = "s3cr3t-marker-9f2c";
 
@@ -15,7 +18,15 @@ describe("hapi 21", () => {
     const get = (url, options) => server.inject({ url, ...options });
     const last = () => reports.at(-1);
 
+    let upstream;
+
     before(async () => {
+        const other = createServer((_request, response) => {
+            response.writeHead(403, marker, { "x-upstream": marker, "set-cookie": marker });
+            response.end(marker);
+        });
+        const { port, close } = await serve(other);
+        upstream = { url: `http://127.0.0.1:${port}/`, close };
         server = Hapi.server({ debug: false, routes: { cors: true } });
         server.ext("onPreResponse", (request, toolkit) => {
             if (request.response.isBoom) request.response.output.headers["x-earlier"] = "yes";
@@ -41,6 +52,22 @@ describe("hapi 21", () => {
             },
             "/cookies": () => {
                 throw new Unauthorized({ headers: { "set-cookie": ["a=1", "b=2"] } });
+            },
+            "/upstream": async () => {
+                await Wreck.get(upstream.url);
+            },
+            "/unsafe": () => {
+                const boom = Boom.notFound("unsafe");
+                Object.assign(boom.output.headers, {
+                    "content-encoding": "gzip",
+                    "content-length": 1,
+                    "x-split": "a\r\nb",
+                    "bad name": "x",
+                    "cache-control": "public, max-age=60",
+                    etag: '"abc"',
+                    "x-fine": "yes",
+                });
+                throw boom;
             },
             "/takeover": (_request, toolkit) => toolkit.response("handled").code(409).takeover(),
         };
@@ -92,7 +119,10 @@ describe("hapi 21", () => {
         await server.initialize();
     });
 
-    after(() => server.stop());
+    after(async () => {
+        await server.stop();
+        await upstream.close();
+    });
 
     test("hides a thrown error and gives it to onError", async () => {
         const response = await get("/plain");
@@ -161,6 +191,28 @@ describe("hapi 21", () => {
             pointer: "#/a~1b/0",
             in: "query",
         });
+    });
+
+    test("passes nothing on from the response of another service", async () => {
+        const response = await get("/upstream", { headers: { origin: "https://example.com" } });
+
+        assert.equal(response.statusCode, 502);
+        assert.ok(!response.payload.includes(marker));
+        assert.equal(response.headers["x-upstream"], undefined);
+        assert.equal(response.headers["set-cookie"], undefined);
+        assert.equal(response.headers["access-control-allow-origin"], "https://example.com");
+    });
+
+    test("drops the headers of a Boom error that would corrupt the problem", async () => {
+        const response = await get("/unsafe");
+
+        assert.equal(response.statusCode, 404);
+        assert.equal(response.headers["x-fine"], "yes");
+        for (const name of ["content-encoding", "x-split", "bad name", "etag"]) {
+            assert.equal(response.headers[name], undefined, name);
+        }
+        assert.equal(Number(response.headers["content-length"]), response.rawPayload.length);
+        assert.notEqual(response.headers["cache-control"], "public, max-age=60");
     });
 
     test("writes every cookie", async () => {

@@ -7,9 +7,14 @@ import { contract } from "./run.mjs";
 const application = ({ routes, options }) => {
     const app = new Elysia().onError(errorHandler(options));
     for (const route of routes) {
-        app.get(route.path, ({ set }) => {
+        app.get(route.path, ({ set, request }) => {
             Object.assign(set.headers, route.prepare);
-            return route.run();
+            if (!route.hostile) return route.run();
+            try {
+                return route.run();
+            } catch (error) {
+                return errorHandler(options)({ error, request, set, code: "UNKNOWN" });
+            }
         });
     }
     return serve(createServer(bridge((request) => app.handle(request))));

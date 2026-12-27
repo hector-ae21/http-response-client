@@ -11,7 +11,7 @@ const second = ({ routes, options }) => {
             for (const [name, value] of Object.entries(route.prepare ?? {})) {
                 event.res.errHeaders.set(name, value);
             }
-            return route.run();
+            return route.opaque ? withErrors(route.run, options)(event) : route.run();
         });
     }
     return serve(createServer(bridge((request) => app.fetch(request))));

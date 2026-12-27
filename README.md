@@ -85,6 +85,8 @@ export class AppModule {}
 Or, without the module, `app.useGlobalFilters(new HttpErrorFilter(options))`. Both work on the
 Express and Fastify platforms. `@nestjs/common` and `@nestjs/core` are optional peer
 dependencies. In GraphQL and RPC contexts the filter does nothing, so Nest behaves as without it.
+On a WebSocket gateway it sends what a `WsException` carries, as Nest does. Anything else,
+an `Error` given to `WsException` included, is logged and sent as `Internal server error`.
 
 ### Hono
 
@@ -136,7 +138,8 @@ createServer(
 ```
 
 `withErrors` answers what the listener throws and what its promise rejects with.
-`sendError(response, error, options, request)` answers one error.
+`sendError(response, error, options, request)` answers one error. Neither throws: if the
+response cannot be written, an empty 500 is sent or the connection is destroyed.
 
 ### Other frameworks
 
@@ -158,14 +161,18 @@ Each one takes the same options and answers the same problem document.
   such as a failing body stream, are handled by Koa.
 - **hapi**: the plugin takes the handler options as its plugin options. Unknown routes, failed
   validations and authentication errors are answered too, and the headers of a Boom error and
-  the CORS headers are kept. hapi still writes its own debug log of server errors.
+  the CORS headers are kept, except those that describe another body, such as `ETag` or a
+  `Cache-Control` that allows shared caching. hapi still writes its own debug log of server
+  errors.
 - **h3** logs unhandled errors itself unless the application is `silent`. h3 1 keeps only the
   `cause` of a thrown error that has one, so `new NotFound("...", { cause })` answers 500 there:
   wrap those handlers with `withErrors(handler, options)`, which also works in h3 2. The same
   applies to Nitro 2, whose `errorHandler` file can `export default errorHandler();`.
 - **SvelteKit**: `redirect()` and a thrown `Response` work as before. `error(status, body)`
   gives a problem document with the message as `detail`, hidden from 500 like any other error.
-  `context.request` is the request event.
+  `context.request` is the request event. SvelteKit adds the headers of `setHeaders` after the
+  handler returns, so a `cache-control` set there stays on the error response and cannot be
+  removed: set caching headers on the `Response` you return instead.
 - **Lambda**: for API Gateway REST and HTTP APIs, function URLs and Application Load Balancers,
   with asynchronous handlers. `context.request` is the event, and the response has the shape of
   its kind. A load balancer without multi-value headers carries only the last `set-cookie`.
@@ -175,7 +182,8 @@ There is a runnable example of each framework in [`examples/`](https://github.co
 ### Responses being prepared
 
 Headers that would corrupt the error response, such as `Content-Encoding`, `Content-Length`,
-`ETag` or `Cache-Control`, are removed first. A 304 keeps the `ETag`, `Cache-Control`, `Expires`
+`Trailer`, `ETag`, `Expires` or `Cache-Control`, are removed first. A `Cache-Control` with
+`no-store`, `no-cache` or `private` is kept. A 304 keeps the `ETag`, `Cache-Control`, `Expires`
 and `Last-Modified` of the route. If the response has already started, the error is reported to
 `onError`. In Express it is then passed to `next`; the Fastify, NestJS, Koa, `node:http` and h3 1 adapters
 destroy the connection of an unfinished response.
@@ -192,7 +200,7 @@ These conversions run after `map` and before the ones of [other libraries](#erro
 | `/nest` | `HttpException` | Same status and message; a message list is joined and kept in `details`; other members of a custom response go to `details` |
 | `/nest` on Fastify | Errors of Fastify | As `/fastify` |
 | `/hono` | `HTTPException` | Same status, message and cause; one built with its own `res` returns it |
-| `/hapi` | Boom responses | Same status and headers, message sent below 500 |
+| `/hapi` | Boom responses | Same status and headers, message sent below 500; a [response error](#errors-of-other-libraries) of another service is a hidden 502 |
 | `/hapi` | Validation error thrown again by `failAction` | 400 with an `errors` member: `[{ detail, pointer, in }]` |
 | `/h3` | `H3Error`, `HTTPError` | Same status, message and headers; `data` goes to `details` |
 | `/h3` | Unknown route of h3 2 | 404 with the default message, without the URL |
@@ -355,6 +363,13 @@ and `headers` of the error stay empty. Reading an error consumes the body of the
 remains in `remote.body`. A body is read up to 1 MiB, which the `maxBodySize` option changes; the
 rest of a stream is cancelled. A body already consumed or a stream that fails still gives an error
 of the right status.
+
+- `maxBodySize` does not limit a body that your client already read: with axios, set
+  `maxContentLength` too.
+- `remote.body` is what the other server sent, unchecked. Do not deep-merge it into your own
+  objects.
+- The functions set no time limit. Give one to the request with its signal, such as
+  `fetch(url, { signal: AbortSignal.timeout(5000) })`, which also covers reading the body.
 
 ### axios
 
@@ -555,7 +570,9 @@ app.listen(3001);
 
 - A 4xx error is copied without `remote`. Of the headers of the other service only `retry-after`
   is kept.
-- `only` restricts what is passed on to catalog entries, codes and status codes.
+- `only` restricts what is passed on to catalog entries, codes and status codes. Use it:
+  without it, every 4xx answer of the other service except 401 and 407, with its message and
+  details, becomes yours.
 - 401 and 407 are passed on only when listed in `only`: the credentials that failed are those of
   your service, not of your caller.
 - Everything else, 5xx errors included, becomes the 502.
@@ -814,12 +831,15 @@ the error, and throws an `AssertionError` that lists each difference.
 | --- | --- |
 | Error of [http-errors](https://www.npmjs.com/package/http-errors), including those of `express.json()` | Same status, headers and `expose` |
 | [Boom](https://www.npmjs.com/package/@hapi/boom) error | Same status and headers, message sent below 500 |
+| Boom error with `data.isResponseError`, as those of [Wreck](https://www.npmjs.com/package/@hapi/wreck) | Hidden `502 Bad Gateway`, without their headers |
 | Error of an earlier version of this library | Same status, name and message |
 | `URIError` with status 400 | `BadRequest` |
 | Anything else | Hidden `InternalServerError` with the value as `cause` |
 
 A `status` or `statusCode` property alone is not trusted: the error of an HTTP client carries
-the status of another server.
+the status of another server. Errors of http-errors, Boom, Fastify and hapi are only recognized
+when they are real `Error` objects, of any realm: a plain object with the same members, such as
+parsed JSON, is a hidden 500. The `schemaErrors` mapper ignores plain objects too.
 
 ## Other servers
 

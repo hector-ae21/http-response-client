@@ -12,4 +12,12 @@ const application = async ({ routes, options }) => {
     return { port: server.info.port, close: () => server.stop({ timeout: 0 }) };
 };
 
-contract("contract of hapi 21", application, { prepares: false, ownHeaders: ["cache-control"] });
+contract("contract of hapi 21", application, {
+    prepares: false,
+    ownHeaders: ["cache-control"],
+    unreachable: {
+        "answers a revoked Proxy": "hapi fails on it before any extension point",
+        "keeps the status of an http-errors error of another realm":
+            "hapi replaces what is not an Error of its own realm",
+    },
+});

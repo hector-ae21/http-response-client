@@ -10,6 +10,7 @@ export interface HonoRequestLike {
 export interface HonoContextLike<Incoming = HonoRequestLike> {
     req: Incoming;
     header(name: string, value: string | undefined, options?: { append?: boolean }): void;
+    res?: { headers: { get(name: string): string | null } };
     newResponse(data: string | ReadableStream | null, init: Response): Response;
 }
 

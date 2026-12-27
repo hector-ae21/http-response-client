@@ -6,7 +6,7 @@ import { cases, marker, optionSets } from "./cases.mjs";
 export function contract(
     name,
     start,
-    { prepares = true, lengthOfHead = true, skip = false, ownHeaders = [] } = {},
+    { prepares = true, lengthOfHead = true, skip = false, ownHeaders = [], unreachable = {} } = {},
 ) {
     describe(name, { skip }, () => {
         const applications = new Map();
@@ -31,7 +31,7 @@ export function contract(
         });
 
         for (const item of cases) {
-            test(item.name, async () => {
+            test(item.name, { timeout: 5000, skip: unreachable[item.name] ?? false }, async () => {
                 const { port, reports } = applications.get(item.options ?? "default");
                 const count = reports.length;
                 const response = await send(port, item.path, {

@@ -170,10 +170,10 @@
     "devDependencies": {
         "@hapi/boom": "^10.0.1",
         "@types/express": "^5.0.5",
-        "@types/node": "^24.10.1",
+        "@types/node": "^26.6.12",
         "@typescript-eslint/parser": "^8.77.0",
         "axios": "^1.23.0",
-        "eslint": "^9.39.5",
+        "eslint": "^10.17.0",
         "eslint-plugin-tsdoc": "^0.5.4",
         "express4": "npm:express@^4.22.3",
         "express5": "npm:express@^5.3.0",

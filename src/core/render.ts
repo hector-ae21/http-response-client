@@ -1,3 +1,4 @@
+import type { ErrorConversion } from "../types/conversion.js";
 import type {
     ErrorContext,
     ErrorFormat,
@@ -27,24 +28,28 @@ const synchronous = <Value>(value: Value): Value => {
 };
 
 /**
- * Applies the map option and then the built-in conversion. A mapper that fails gives a hidden
- * 500 whose cause is the failure.
+ * Applies the map option, then the conversion of the adapter and then the built-in one. A mapper
+ * or a conversion that fails gives a hidden 500 whose cause is the failure.
  *
  * @param value - The thrown value.
  * @param options - Handler options.
  * @param context - Request context.
+ * @param convert - Conversion of the errors of one framework.
  * @returns The error to answer with.
  */
 export const resolveError = <Request>(
     value: unknown,
     options: ErrorHandlerOptions<Request>,
     context: ErrorContext<Request>,
+    convert?: ErrorConversion,
 ): HttpError => {
     try {
         for (const map of [options.map ?? []].flat()) {
             const mapped = synchronous(map(value, context));
             if (isHttpError(mapped)) return toHttpError(mapped);
         }
+        const converted = isHttpError(value) ? undefined : convert?.(value);
+        if (converted) return converted;
     } catch (failure) {
         return new InternalServerError({ cause: failure });
     }
@@ -129,20 +134,22 @@ const write = <Request>(
 };
 
 /**
- * Builds the response of a thrown value: the single implementation behind every adapter. It does
- * not throw: a map or format option that fails gives a generic 500.
+ * Builds the response of a thrown value for an adapter that converts the errors of its framework.
+ * It does not throw: a map, conversion or format that fails gives a generic 500.
  *
  * @param value - The thrown value.
  * @param options - Handler options.
  * @param context - Request context.
+ * @param convert - Conversion of the errors of one framework, applied after the map option.
  * @returns Status, headers, body and the error behind them.
  */
-export const renderError = <Request = unknown>(
+export const renderWith = <Request = unknown>(
     value: unknown,
-    options: ErrorHandlerOptions<Request> = {},
-    context: ErrorContext<Request> = {},
+    options: ErrorHandlerOptions<Request>,
+    context: ErrorContext<Request>,
+    convert?: ErrorConversion,
 ): RenderedError => {
-    let error = resolveError(value, options, context);
+    let error = resolveError(value, options, context, convert);
     let response: Omit<RenderedError, "error">;
     try {
         const expose = isExposed(error, value, options.expose);
@@ -155,3 +162,18 @@ export const renderError = <Request = unknown>(
     reportError(value, error, options, context);
     return { ...response, error };
 };
+
+/**
+ * Builds the response of a thrown value: the single implementation behind every adapter. It does
+ * not throw: a map or format option that fails gives a generic 500.
+ *
+ * @param value - The thrown value.
+ * @param options - Handler options.
+ * @param context - Request context.
+ * @returns Status, headers, body and the error behind them.
+ */
+export const renderError = <Request = unknown>(
+    value: unknown,
+    options: ErrorHandlerOptions<Request> = {},
+    context: ErrorContext<Request> = {},
+): RenderedError => renderWith(value, options, context);

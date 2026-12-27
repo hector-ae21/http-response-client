@@ -1,0 +1,53 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { GET } from "../examples/next/route.js";
+
+const expected = {
+    type: "about:blank",
+    title: "Not Found",
+    status: 404,
+    detail: "User 42 does not exist",
+    code: "USER_NOT_FOUND",
+};
+
+function start(framework) {
+    const file = fileURLToPath(new URL(`../examples/${framework}/server.mjs`, import.meta.url));
+    const child = spawn(process.execPath, [file], {
+        env: { ...process.env, PORT: "0" },
+        stdio: ["ignore", "pipe", "pipe"],
+    });
+    const url = new Promise((resolve, reject) => {
+        let errors = "";
+        child.stderr.on("data", (chunk) => (errors += chunk));
+        child.once("exit", (code) => reject(new Error(`exit ${code}: ${errors}`)));
+        child.stdout.on("data", (chunk) => {
+            const found = /http:\/\/localhost:\d+/.exec(String(chunk));
+            if (found) resolve(found[0]);
+        });
+    });
+    return { child, url };
+}
+
+for (const framework of ["express", "fastify", "nest", "hono", "node"]) {
+    test(`runs the ${framework} example`, { timeout: 30_000 }, async () => {
+        const { child, url } = start(framework);
+        try {
+            const response = await fetch(`${await url}/users/42`);
+
+            assert.equal(response.status, 404);
+            assert.deepEqual(await response.json(), expected);
+        } finally {
+            child.kill();
+        }
+    });
+}
+
+test("runs the route handler of the Next.js example", async () => {
+    const request = new Request("http://localhost/users/42");
+    const response = await GET(request, { params: Promise.resolve({ id: "42" }) });
+
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), expected);
+});

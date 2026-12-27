@@ -32,6 +32,20 @@ It runs the format check, the linter, the type check, the build and the tests wi
 `npm run format` fixes the format. The tests run against the built output: run
 `npm run build` before `npm test`.
 
+The main tests use the maintained versions of each framework, listed in `devDependencies`. Earlier
+versions are tested apart: their exact versions are in `test/compat/versions.json`, which is not a
+manifest, so that they are not installed in the repository.
+
+```bash
+npm run test:compat
+npm run test:compat -- nest10
+```
+
+The command builds the package, installs it with each set of versions in a temporary directory, runs
+the same tests against it and removes the directory.
+
+`test/contract/` holds the cases that every adapter must answer in the same way.
+
 ### Project Structure
 ```
 http-response-client/
@@ -40,10 +54,16 @@ http-response-client/
 │   ├── core/                # Errors, conversion and rendering; no Node.js APIs
 │   ├── client/              # Reads errors from responses; no Node.js APIs
 │   ├── express/             # Express adapter
+│   ├── fastify/             # Fastify adapter
+│   ├── nest/                # NestJS adapter
+│   ├── hono/                # Hono adapter
+│   ├── fetch/               # Fetch and Next.js adapter; no Node.js APIs
+│   ├── node/                # node:http adapter and shared response writing
 │   ├── types/               # Shared types
 │   ├── errors/              # Re-exports that keep the lib/errors paths
 │   └── middlewares/         # Deprecated errorCatcher
 ├── types/                   # Types kept for earlier imports
+├── examples/                # One runnable server for each framework
 ├── test/
 ├── lib/                     # ES modules (generated)
 └── cjs/                     # CommonJS (generated)
@@ -53,7 +73,7 @@ http-response-client/
 
 - TypeScript, ES modules, formatted with Prettier.
 - TSDoc comments only; shared types go in `src/types/`.
-- `src/core/` and `src/client/` use only web-standard APIs.
+- `src/core/`, `src/client/`, `src/fetch/` and `src/hono/` use only web-standard APIs.
 
 ### Naming Conventions
 - Classes: PascalCase (e.g., `NotFound`)

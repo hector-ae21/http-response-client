@@ -78,6 +78,11 @@ const expected = {
     ].sort(),
     express: ["errorHandler", "notFoundHandler"],
     client: ["ensureOk", "errorFromResponse", "forward", "parseError"],
+    fastify: ["errorHandler", "notFoundHandler"],
+    nest: ["HttpErrorFilter", "HttpErrorsModule"],
+    hono: ["errorHandler", "notFoundHandler"],
+    fetch: ["errorResponse", "withErrors"],
+    node: ["sendError", "withErrors"],
     default: ["createError", "errors", "isHttpError", "middlewares"],
     middlewares: ["errorCatcher"],
     errors: classNames,
@@ -101,6 +106,11 @@ console.log(JSON.stringify({
         module: names(library),
         express: names(adapter),
         client: names(consumer),
+        fastify: names(adapters.fastify),
+        nest: names(adapters.nest),
+        hono: names(adapters.hono),
+        fetch: names(adapters.fetch),
+        node: names(adapters.node),
         default: names(client),
         middlewares: names(client.middlewares),
         errors: names(client.errors),
@@ -109,6 +119,8 @@ console.log(JSON.stringify({
     sent,
 }));
 `;
+
+const subpaths = ["fastify", "nest", "hono", "fetch", "node"];
 
 const behaviour = {
     rendered: [404, "missing"],
@@ -250,7 +262,10 @@ before(() => {
     );
     shell(
         `npm install --no-audit --no-fund "./${tarball}" "typescript@${devDependencies.typescript}" ` +
-            `"@types/express@${devDependencies["@types/express"]}"`,
+            `"@types/express@${devDependencies["@types/express"]}" ` +
+            ["@nestjs/common", "@nestjs/core", "rxjs", "reflect-metadata"]
+                .map((name) => `"${name}@${devDependencies[name]}"`)
+                .join(" "),
         directory,
     );
 });
@@ -262,7 +277,16 @@ after(() => {
 test("can be loaded with import", () => {
     const result = script(
         "import.mjs",
-        `import * as library from "http-response-client";\nimport * as adapter from "http-response-client/express";\nimport * as consumer from "http-response-client/client";\n${inspect}`,
+        [
+            `import * as library from "http-response-client";`,
+            `import * as adapter from "http-response-client/express";`,
+            `import * as consumer from "http-response-client/client";`,
+            ...subpaths.map(
+                (name) => `import * as ${name}Adapter from "http-response-client/${name}";`,
+            ),
+            `const adapters = { ${subpaths.map((name) => `${name}: ${name}Adapter`).join(", ")} };`,
+            inspect,
+        ].join("\n"),
     );
     assert.deepEqual(result, behaviour);
 });
@@ -270,7 +294,13 @@ test("can be loaded with import", () => {
 test("can be loaded with require", () => {
     const result = script(
         "require.cjs",
-        `const library = require("http-response-client");\nconst adapter = require("http-response-client/express");\nconst consumer = require("http-response-client/client");\n(async () => {${inspect}})();`,
+        [
+            `const library = require("http-response-client");`,
+            `const adapter = require("http-response-client/express");`,
+            `const consumer = require("http-response-client/client");`,
+            `const adapters = Object.fromEntries(${JSON.stringify(subpaths)}.map((name) => [name, require("http-response-client/" + name)]));`,
+            `(async () => {${inspect}})();`,
+        ].join("\n"),
     );
     assert.deepEqual(result, behaviour);
 });
@@ -396,3 +426,43 @@ for (const libraries of ["true", "false"]) {
         ]);
     });
 }
+
+test("accepts its handlers in the types of each framework", () => {
+    run(() =>
+        execFileSync(
+            process.execPath,
+            [
+                join("node_modules", "typescript", "bin", "tsc"),
+                "--noEmit",
+                "--strict",
+                "--skipLibCheck",
+                "--target",
+                "es2022",
+                "--lib",
+                "es2023,dom,dom.iterable",
+                "--module",
+                "nodenext",
+                "test/types/adapters.mts",
+            ],
+            { cwd: root, encoding: "utf8", stdio: "pipe" },
+        ),
+    );
+});
+
+test("declares no framework types, except those of Nest", () => {
+    const imported = new Set();
+    for (const folder of ["lib", "cjs"]) {
+        const files = readdirSync(join(root, folder), { recursive: true });
+        for (const file of files.filter((name) => name.endsWith(".d.ts"))) {
+            const source = readFileSync(join(root, folder, file), "utf8");
+            for (const [, specifier] of source.matchAll(/(?:from |import\()"([^".][^"]*)"/g)) {
+                imported.add(`${file.split(/[\\/]/)[0]}: ${specifier}`);
+            }
+        }
+    }
+
+    assert.deepEqual(
+        [...imported].filter((entry) => !entry.startsWith("middlewares")),
+        ["nest: @nestjs/common"],
+    );
+});

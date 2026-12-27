@@ -30,3 +30,35 @@ jobs:
 
       - name: Verify
         run: npm run verify
+
+  compat:
+    name: Compatibility with ${{ matrix.target || 'all targets' }} on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: fastify4
+            node: 22
+          - target: nest10
+            node: 22
+          - target: nest11
+            node: 22
+          - target: ''
+            node: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test compatibility
+        run: npm run test:compat -- ${{ matrix.target }}

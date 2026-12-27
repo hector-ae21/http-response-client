@@ -1,0 +1,83 @@
+import { NotFound } from "../core/client-errors.js";
+import { createError } from "../core/create-error.js";
+import { renderWith } from "../core/render.js";
+import { replacedHeaders, toHeaders } from "../fetch/response.js";
+import type { ErrorHandlerOptions, RenderedError } from "../types/handler.js";
+import type {
+    HonoContextLike,
+    HonoErrorHandler,
+    HonoNotFoundHandler,
+    HonoRequestLike,
+} from "../types/hono.js";
+
+export type * from "../types/handler.js";
+export type {
+    HonoContextLike,
+    HonoErrorHandler,
+    HonoNotFoundHandler,
+    HonoRequestLike,
+} from "../types/hono.js";
+
+interface HonoException extends Error {
+    status: number;
+    res?: Response;
+    getResponse: () => Response;
+}
+
+const isHonoException = (value: unknown): value is HonoException =>
+    value instanceof Error &&
+    typeof (value as HonoException).status === "number" &&
+    typeof (value as HonoException).getResponse === "function";
+
+const write = <Incoming>(context: HonoContextLike<Incoming>, rendered: RenderedError): Response => {
+    for (const name of replacedHeaders(rendered)) context.header(name, undefined);
+    const headers = toHeaders(rendered);
+    for (const cookie of headers.getSetCookie()) {
+        context.header("set-cookie", cookie, { append: true });
+    }
+    headers.delete("set-cookie");
+    return context.newResponse(
+        rendered.body,
+        new Response(null, { status: rendered.status, headers }),
+    );
+};
+
+/**
+ * Error handler for Hono, given to onError. An HTTPException keeps its status and cause, and one
+ * built with its own response gives that response. Headers already set on the context are kept,
+ * except those that would corrupt the error.
+ *
+ * @param options - Handler options.
+ * @returns The error handler.
+ */
+export const errorHandler =
+    <Incoming = HonoRequestLike>(
+        options: ErrorHandlerOptions<Incoming> = {},
+    ): HonoErrorHandler<Incoming> =>
+    (error, context) => {
+        let own: HonoException | undefined;
+        const rendered = renderWith(error, options, { request: context.req }, (value) => {
+            if (!isHonoException(value)) return undefined;
+            if (value.res) own = value;
+            return createError(value.status, {
+                msg: value.message || undefined,
+                cause: value.cause ?? value,
+            });
+        });
+        if (!own) return write(context, rendered);
+        const response = own.getResponse();
+        return context.newResponse(response.body, response);
+    };
+
+/**
+ * Handler for notFound: it answers a NotFound error.
+ *
+ * @param options - Handler options.
+ * @returns The not found handler.
+ */
+export const notFoundHandler = <Incoming = HonoRequestLike>(
+    options: ErrorHandlerOptions<Incoming> = {},
+): HonoNotFoundHandler<Incoming> => {
+    const handle = errorHandler(options);
+    return (context) => handle(new NotFound(), context);
+};

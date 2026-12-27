@@ -122,8 +122,9 @@ When a change reaches the `main` branch, the workflow automatically:
 
 1. **Version Check**: Confirms the version in `package.json` hasn't been published yet
 2. **Build**: Compiles TypeScript to JavaScript and generates type definitions
-3. **Publish to npm**: Publishes the package to npm registry
-4. **Create Git Tag**: Automatically creates a version tag (e.g., `v2.0.0`)
+3. **Test**: Installs the packed package and checks it in Node and TypeScript
+4. **Publish to npm**: Publishes the package to npm registry
+5. **Create Git Tag**: Automatically creates a version tag (e.g., `v2.0.0`)
 
 ### ⚙️ Configuration Required
 Publishing uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so no token is stored. In the settings of the package on npm, add a GitHub Actions trusted publisher for this repository with the workflow `ci-cd.yml`.

@@ -1,8 +1,8 @@
-import * as client from "./errors/client";
-import * as redirects from "./errors/redirects";
-import * as server from "./errors/server";
-import { isHttpError, createError } from "./errors";
-import ErrorResponseMiddleware from "./middlewares/error-response-middleware";
+import * as client from "./errors/client/index.js";
+import * as redirects from "./errors/redirects/index.js";
+import * as server from "./errors/server/index.js";
+import { isHttpError, createError } from "./errors/index.js";
+import ErrorResponseMiddleware from "./middlewares/error-response-middleware.js";
 
 export default {
     errors: {

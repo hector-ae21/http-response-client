@@ -1,5 +1,5 @@
-import HttpErrorConfig from "../../types/default-error-types";
-import HttpResponse from "../../types/response-types";
+import HttpErrorConfig from "../../types/default-error-types.js";
+import HttpResponse from "../../types/response-types.js";
 
 /**
  * @class DefaultError

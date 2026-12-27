@@ -1,5 +1,5 @@
-import { createError, isHttpError } from "../errors";
-import DefaultError from "../errors/default-error";
+import { createError, isHttpError } from "../errors/index.js";
+import DefaultError from "../errors/default-error.js";
 import { Response } from "express";
 
 export default class ErrorResponseMiddleware {

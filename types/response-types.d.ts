@@ -2,7 +2,7 @@
  * @description namespace for http responses in the application
  * @namespace HttpResponse
  */
-namespace HttpResponse {
+declare namespace HttpResponse {
     
     /**
      * @type Error
@@ -10,7 +10,7 @@ namespace HttpResponse {
      * @property {string} name Error name
      * @property {string} message Error message
      */
-    private type Error = {
+    type Error = {
         name: string,
         message: string,
     };

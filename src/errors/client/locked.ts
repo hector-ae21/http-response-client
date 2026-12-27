@@ -1,5 +1,5 @@
-import HttpErrorConfig from "../../../types/default-error-types";
-import DefaultError from "../default-error";
+import HttpErrorConfig from "../../../types/default-error-types.js";
+import DefaultError from "../default-error.js";
 
 /**
  * @class Locked

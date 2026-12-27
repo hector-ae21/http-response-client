@@ -1,12 +1,32 @@
 {
     "name": "http-response-client",
     "type": "module",
-    "version": "2.0.2",
+    "version": "2.0.3",
     "description": "Package to format a service response and handle errors",
-    "main": "lib/index",
+    "main": "lib/index.js",
     "types": "lib/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./lib/index.d.ts",
+            "default": "./lib/index.js"
+        },
+        "./package.json": "./package.json",
+        "./lib": "./lib/index.js",
+        "./lib/errors": "./lib/errors/index.js",
+        "./lib/errors/client": "./lib/errors/client/index.js",
+        "./lib/errors/redirects": "./lib/errors/redirects/index.js",
+        "./lib/errors/server": "./lib/errors/server/index.js",
+        "./lib/*.d.ts": "./lib/*.d.ts",
+        "./lib/*.js": "./lib/*.js",
+        "./lib/*": "./lib/*.js",
+        "./types/*.d.ts": "./types/*.d.ts",
+        "./types/*": {
+            "types": "./types/*.d.ts"
+        }
+    },
     "scripts": {
-        "build": "tsc -b"
+        "build": "tsc -b",
+        "test": "node --test test/package.test.mjs"
     },
     "repository": {
         "type": "git",

@@ -118,25 +118,15 @@ this.app.use((err: Error, req: Request, res: Response, next: NextFunction): void
 This project uses GitHub Actions for automated publishing to npm.
 
 ### 🚀 Automated Publishing
-When you push changes to the `master` branch, the workflow automatically:
+When a change reaches the `main` branch, the workflow automatically:
 
-1. **Checks for Changes**: Verifies if changes were made to `src/` or `types/` directories
-2. **Version Check**: Confirms the version in `package.json` hasn't been published yet
-3. **Build**: Compiles TypeScript to JavaScript and generates type definitions
+1. **Version Check**: Confirms the version in `package.json` hasn't been published yet
+2. **Build**: Compiles TypeScript to JavaScript and generates type definitions
+3. **Publish to npm**: Publishes the package to npm registry
 4. **Create Git Tag**: Automatically creates a version tag (e.g., `v2.0.0`)
-5. **Publish to npm**: Publishes the package to npm registry
 
 ### ⚙️ Configuration Required
-To use automated publishing, you need to configure the `NPM_TOKEN` secret:
-1. Go to your npm account and create an access token
-2. In GitHub: Settings → Secrets and variables → Actions
-3. Add new repository secret: `NPM_TOKEN` with your npm token
-
-### 📋 Publishing Conditions
-The package will only be published if **all** of the following are true:
-- Push is to the `master` branch
-- Changes detected in `src/**` or `types/**` or `package.json`
-- Version in `package.json` doesn't exist on npm yet
+Publishing uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so no token is stored. In the settings of the package on npm, add a GitHub Actions trusted publisher for this repository with the workflow `ci-cd.yml`.
 
 ### 📊 Workflow Summary
 After each run, a detailed summary is generated showing:
@@ -146,8 +136,8 @@ After each run, a detailed summary is generated showing:
 
 ### 🔄 Workflow Triggers
 The workflow runs on:
-- Push to `master` branch
-- Changes to `src/**`, `types/**`, or `package.json`
+- Changes to `src/**`, `types/**`, `package.json` or `package-lock.json` on the `main` branch
+- A manual run from the Actions tab
 
 ## Docs
 

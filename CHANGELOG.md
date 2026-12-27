@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.4] - 2026-12-27
+
+### Fixed
+
+- `SeeOther` had status 599 and the name `NetworkConnectTimeoutError`: it is
+  now 303 and `SeeOther`.
+- `ServiceUnavailable` had status 599 and the name
+  `NetworkConnectTimeoutError`: it is now 503 and `ServiceUnavailable`.
+- `HttpVersionNotSupported` had status 408 and the name `RequestTimeout`: it is
+  now 505 and `HttpVersionNotSupported`.
+- The default messages of those three errors now describe their status.
+- The configuration argument is optional in the type definitions of every
+  error.
+
 ## [2.0.3] - 2026-12-27
 
 ### Fixed

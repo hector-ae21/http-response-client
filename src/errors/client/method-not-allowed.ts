@@ -11,7 +11,7 @@ class MethodNotAllowed extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The request method is not supported for the requested resource", ...restConfig } = config || {};
         super(405, { name: "MethodNotAllowed", msg, ...restConfig });
     }

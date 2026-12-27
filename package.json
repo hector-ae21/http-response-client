@@ -1,7 +1,7 @@
 {
     "name": "http-response-client",
     "type": "module",
-    "version": "2.0.3",
+    "version": "2.0.4",
     "description": "Package to format a service response and handle errors",
     "main": "lib/index.js",
     "types": "lib/index.d.ts",
@@ -26,7 +26,7 @@
     },
     "scripts": {
         "build": "tsc -b",
-        "test": "node --test test/package.test.mjs"
+        "test": "node --test test/package.test.mjs test/errors.test.mjs"
     },
     "repository": {
         "type": "git",

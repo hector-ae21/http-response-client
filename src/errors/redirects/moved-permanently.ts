@@ -11,7 +11,7 @@ class MovedPermanently extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The resource requested has been definitively moved to the URL given by the Location headers", ...restConfig } = config || {};
         super(301, { name: "MovedPermanently", msg, ...restConfig });
     }

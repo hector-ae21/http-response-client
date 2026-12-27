@@ -11,7 +11,7 @@ class UseProxy extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The request should use the proxy", ...restConfig } = config || {};
         super(305, { name: "UseProxy", msg, ...restConfig });
     }

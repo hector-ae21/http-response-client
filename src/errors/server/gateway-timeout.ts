@@ -11,7 +11,7 @@ class GatewayTimeout extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The server did not receive a timely response from an upstream server it needed to access in order to complete the request", ...restConfig } = config || {};
         super(504, { name: "GatewayTimeout", msg, ...restConfig });
     }

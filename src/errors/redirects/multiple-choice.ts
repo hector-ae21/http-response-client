@@ -11,7 +11,7 @@ class MultipleChoice extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The request has more than one possible response", ...restConfig } = config || {};
         super(300, { name: "MultipleChoice", msg, ...restConfig });
     }

@@ -11,7 +11,7 @@ class RequestedRangeNotSatisfiable extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The client has asked for a portion of the file, but the server cannot supply that portion", ...restConfig } = config || {};
         super(416, { name: "RequestedRangeNotSatisfiable", msg, ...restConfig });
     }

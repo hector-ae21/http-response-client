@@ -11,7 +11,7 @@ class TemporaryRedirect extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The request should be repeated with another URI, but future requests can still use the original URI", ...restConfig } = config || {};
         super(307, { name: "TemporaryRedirect", msg, ...restConfig });
     }

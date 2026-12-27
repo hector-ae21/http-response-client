@@ -2,19 +2,19 @@ import HttpErrorConfig from "../../../types/default-error-types.js";
 import DefaultError from "../default-error.js";
 
 /**
- * @class NetworkConnectTimeoutError
- * @description Error class for 599 HTTP status code. This error should be thrown when the connection has timed out.
- * @see {@link https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/599} for more information about the 599 HTTP status code.
+ * @class SeeOther
+ * @description Error class for 303 HTTP status code. This error should be thrown when the response to the request can be found under another URI using the GET method.
+ * @see {@link https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/303} for more information about the 303 HTTP status code.
  */
-class NetworkConnectTimeoutError extends DefaultError {
+class SeeOther extends DefaultError {
     /**
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
-        const { msg = "The connection has timed out", ...restConfig } = config || {};
-        super(599, { name: "NetworkConnectTimeoutError", msg, ...restConfig });
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
+        const { msg = "The response to the request can be found under another URI using the GET method", ...restConfig } = config || {};
+        super(303, { name: "SeeOther", msg, ...restConfig });
     }
 }
 
-export default NetworkConnectTimeoutError;
+export default SeeOther;

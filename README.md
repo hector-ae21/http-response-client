@@ -200,12 +200,6 @@ The workflow runs on:
 
 See [CHANGELOG.md](CHANGELOG.md) for a detailed history of changes to this project.
 
-### Latest Release: v2.0.0
-- ✨ Automated npm publishing with GitHub Actions
-- 🏷️ Automatic git tag creation for releases
-- 🔄 Smart publishing (only on version changes and source code updates)
-- 📝 Comprehensive changelog and contributing documentation
-
 ## Contributing
 
 We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details on how to get started.

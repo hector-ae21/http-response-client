@@ -11,7 +11,7 @@ class InsufficientStorage extends DefaultError {
      * @constructor
      * @param {Partial<HttpErrorConfig.KnowError>} config Optional configuration object.
      */
-    constructor(config: Partial<HttpErrorConfig.KnowError>) {
+    constructor(config?: Partial<HttpErrorConfig.KnowError>) {
         const { msg = "The server is unable to store the representation needed to complete the request", ...restConfig } = config || {};
         super(507, { name: "InsufficientStorage", msg, ...restConfig });
     }

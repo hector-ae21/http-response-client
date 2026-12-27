@@ -547,7 +547,7 @@ test("renders with require too", () => {
 });
 
 test("uses no Node module in the core", () => {
-    for (const folder of ["../src/core/", "../src/types/"]) {
+    for (const folder of ["../src/core/", "../src/types/", "../src/client/"]) {
         const url = new URL(folder, import.meta.url);
         for (const file of readdirSync(url)) {
             const source = readFileSync(new URL(file, url), "utf8");

@@ -35,12 +35,24 @@ export const staleHeaders: readonly string[] = [
     "content-disposition",
     "content-encoding",
     "content-language",
+    "content-length",
     "content-range",
     "etag",
     "expires",
     "last-modified",
     "transfer-encoding",
 ];
+
+const cacheHeaders = new Set(["cache-control", "etag", "expires", "last-modified"]);
+
+/**
+ * Stale headers of an error response. A 304 keeps the ones that describe the cached copy.
+ *
+ * @param status - Status of the response.
+ * @returns Names of the headers to remove.
+ */
+export const staleHeadersOf = (status: number): readonly string[] =>
+    status === 304 ? staleHeaders.filter((name) => !cacheHeaders.has(name)) : staleHeaders;
 
 /**
  * Builds the headers of an error from its headers option and its header shortcuts.

@@ -2,7 +2,7 @@ import type { HttpErrorOptions } from "../types/errors.js";
 import { BadRequest } from "./client-errors.js";
 import { createError } from "./create-error.js";
 import { HttpError, isHttpError } from "./http-error.js";
-import { InternalServerError } from "./server-errors.js";
+import { BadGateway, InternalServerError } from "./server-errors.js";
 
 type Foreign = Record<string, unknown>;
 
@@ -64,13 +64,16 @@ const convert = (value: unknown): HttpError | undefined => {
 /**
  * Turns any thrown value into an HTTP error. Errors of this library, of older copies of it, of
  * http-errors and of Boom keep their status. Anything else becomes a hidden 500 that keeps the
- * value as its cause: a status or statusCode property alone is not trusted.
+ * value as its cause: a status or statusCode property alone is not trusted. An error read from
+ * the response of another service becomes a hidden 502 with that error as its cause.
  *
  * @param value - The thrown value.
- * @returns The value itself when it is already an HTTP error, otherwise a new error.
+ * @returns The value itself when it is an HTTP error of this application, otherwise a new error.
  */
 export const toHttpError = (value: unknown): HttpError => {
-    if (isHttpError(value)) return value;
+    if (isHttpError(value)) {
+        return value.remote === undefined ? value : new BadGateway({ cause: value });
+    }
     try {
         return convert(value) ?? new InternalServerError({ cause: value });
     } catch {

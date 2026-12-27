@@ -12,6 +12,10 @@ export { createError, HttpError, isHttpError };
 export { toHttpError } from "./core/to-http-error.js";
 export { toProblem } from "./core/problem.js";
 export { renderError } from "./core/render.js";
+export { defineErrors } from "./core/catalog.js";
+export { forward } from "./core/forward.js";
+export type * from "./types/catalog.js";
+export type * from "./types/client.js";
 export type * from "./types/errors.js";
 export type * from "./types/handler.js";
 

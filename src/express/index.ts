@@ -1,5 +1,5 @@
 import { NotFound } from "../core/client-errors.js";
-import { staleHeaders } from "../core/headers.js";
+import { staleHeadersOf } from "../core/headers.js";
 import { renderError, reportError, resolveError } from "../core/render.js";
 import type { ExpressErrorHandler, ExpressNotFoundHandler } from "../types/express.js";
 import type { ErrorHandlerOptions } from "../types/handler.js";
@@ -30,7 +30,7 @@ export const errorHandler =
         }
         const { status, headers, body } = renderError(error, options, context);
         response.statusCode = status;
-        for (const name of staleHeaders) response.removeHeader(name);
+        for (const name of staleHeadersOf(status)) response.removeHeader(name);
         for (const [name, value] of Object.entries(headers)) response.setHeader(name, value);
         if (body === null) {
             response.end();

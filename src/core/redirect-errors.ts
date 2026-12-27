@@ -18,9 +18,6 @@ export class NotModified extends errorClass(304) {}
 /** 305 Use Proxy. */
 export class UseProxy extends errorClass(305) {}
 
-/** 306 Unused. */
-export class Unused extends errorClass(306) {}
-
 /** 307 Temporary Redirect. */
 export class TemporaryRedirect extends errorClass(307) {}
 

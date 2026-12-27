@@ -2,10 +2,11 @@
 
 ## Supported versions
 
-| Version    | Supported |
-| ---------- | --------- |
-| Latest 2.x | Yes       |
-| Older      | No        |
+| Version    | Supported           |
+| ---------- | ------------------- |
+| 3.x        | Yes                 |
+| 2.5.x      | Security fixes only |
+| Older      | No                  |
 
 ## Reporting a vulnerability
 

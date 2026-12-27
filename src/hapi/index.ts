@@ -55,8 +55,8 @@ const fromValidation = (value: unknown): HttpError | undefined => {
         .filter(isRecord)
         .slice(0, maxIssues)
         .map(({ message, path }) => validationIssue(message, pointerOf(path), location));
-    const msg = typeof payload.message === "string" ? payload.message : undefined;
-    return new BadRequest({ msg, cause: value, extensions: { errors } });
+    const message = typeof payload.message === "string" ? payload.message : undefined;
+    return new BadRequest({ message, cause: value, extensions: { errors } });
 };
 
 const ownHeaders = (boom: Boom): [string, string | string[]][] => {

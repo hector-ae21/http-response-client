@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { request as httpRequest } from "node:http";
 import express4 from "express4";
 import express5 from "express5";
-import { createError, NotFound } from "../lib/index.js";
-import { errorHandler, notFoundHandler } from "../lib/express/index.js";
+import { createError, NotFound } from "../dist/esm/index.js";
+import { errorHandler, notFoundHandler } from "../dist/esm/express/index.js";
 
 const marker = "s3cr3t-marker-9f2c";
 const reported = [];

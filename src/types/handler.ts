@@ -7,6 +7,7 @@ export type { ErrorTranslator, Translation, TranslationContext } from "./i18n.js
 
 /** What is known about the request that failed. */
 export interface ErrorContext<Request = unknown> {
+    /** Request of the framework. */
     request?: Request;
 }
 
@@ -45,7 +46,9 @@ export type ErrorMapper<Request = unknown> = (
 
 /** Second argument of the onError option. */
 export interface ErrorReport<Request = unknown> {
+    /** Error being answered. */
     error: HttpError;
+    /** Request of the framework. */
     request?: Request;
     /** Value given by the requestId option, when it is valid. */
     requestId?: string;
@@ -75,8 +78,12 @@ export interface ErrorHandlerOptions<Request = unknown> {
 
 /** Response of an error, ready to be written by an adapter. */
 export interface RenderedError {
+    /** Status code of the response. */
     status: number;
+    /** Response headers, with lower-case names. */
     headers: HttpHeaders;
+    /** Serialised body, null when the response has none. */
     body: string | null;
+    /** Error behind the response. */
     error: HttpError;
 }

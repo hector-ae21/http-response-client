@@ -9,6 +9,7 @@ import { validationError } from "./error.js";
 export { validationError } from "./error.js";
 export { validationIssues } from "./read.js";
 export { schemaErrors } from "./schema-errors.js";
+export type { ErrorConversion } from "../types/conversion.js";
 export type * from "../types/validation.js";
 
 const unwrap = <Output>(

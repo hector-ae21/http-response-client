@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-27
+
+See [MIGRATION.md](MIGRATION.md) for the code before and after each change.
+
+### Removed
+
+- The default export, with `errors`, `createError`, `isHttpError` and `middlewares`.
+- `middlewares.errorCatcher`.
+- `DefaultError`, the `response` property, `toObject()` and the `msg` option, with the
+  `ErrorBody` and `ErrorObject` types. Use `HttpError` and `message`.
+- The `lib/*` and `types/*` paths. The package exports its root, its documented subpaths and
+  `package.json`.
+- The `Unused` class (306). `createError(306)` gives an `HttpError`.
+- The dependency on `express`. The package has no runtime dependencies.
+- The `Uninferred` type of `/node` and the `HttpErrorDefinition` type.
+
+### Changed
+
+- The names of the errors 418, 426 and 429 are `ImATeapot`, `UpgradeRequired` and
+  `TooManyRequests`, and the name of an `HttpError` without a class of its own is `HttpError`.
+- An `Error` given where the options go is the `cause` of the new error, which keeps the default
+  message of its status. The types reject it.
+- `prismaErrors` ignores plain objects.
+- The build is in `dist/esm` and `dist/cjs`.
+- The `ErrorConversion` type is exported by `/validation` and `/prisma`.
+- The documentation is at <https://hector-ae21.github.io/http-response-client-docs/>.
+
 ## [2.5.0] - 2026-12-27
 
 ### Added

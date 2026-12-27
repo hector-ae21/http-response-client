@@ -68,6 +68,22 @@ test("leaves other errors to the hidden 500", () => {
     }
 });
 
+test("ignores plain objects", () => {
+    const original = known("P2002");
+    const codes = { P2002: () => new Conflict("Taken") };
+
+    for (const value of [
+        { ...original, name: original.name, message: marker },
+        JSON.parse(JSON.stringify({ ...original, clientVersion: "7.0.0", code: "P2002" })),
+    ]) {
+        for (const options of [undefined, { codes }]) {
+            const rendered = render(value, options);
+            assert.equal(rendered.status, 500);
+            assert.ok(!rendered.body.includes(marker));
+        }
+    }
+});
+
 test("takes the error of a code from the options", () => {
     const codes = {
         P2002: (error) =>

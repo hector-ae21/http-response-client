@@ -13,7 +13,7 @@ import {
     renderError,
     toHttpError,
     toProblem,
-} from "../lib/index.js";
+} from "../dist/esm/index.js";
 
 const notFoundMessage =
     "The requested resource could not be found but may be available in the future";
@@ -145,7 +145,7 @@ test("recognises an error by code, status and params", () => {
 });
 
 test("recognises the errors of another copy of the package", () => {
-    const other = createRequire(import.meta.url)("../cjs/index.js").defineErrors({
+    const other = createRequire(import.meta.url)("../dist/cjs/index.js").defineErrors({
         USER_NOT_FOUND: { status: 404, message: ({ id }) => id },
     });
 
@@ -181,7 +181,7 @@ test("answers 502 for an error of another service", () => {
 
 test("forwards a clean copy of a 4xx error", () => {
     const error = received(429, {
-        msg: "Slow down",
+        message: "Slow down",
         params: { limit: 1 },
         details: [1],
         extensions: { extra: true },

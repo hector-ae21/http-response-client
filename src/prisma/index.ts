@@ -1,8 +1,10 @@
 import { createError } from "../core/create-error.js";
+import { isError, isPlainObject } from "../core/inspect.js";
 import { isRecord } from "../core/record.js";
 import type { ErrorConversion } from "../types/conversion.js";
 import type { PrismaErrorLike, PrismaErrorsOptions } from "../types/prisma.js";
 
+export type { ErrorConversion } from "../types/conversion.js";
 export type * from "../types/prisma.js";
 
 type Mapping = readonly [status: number, code: string, message: string];
@@ -40,7 +42,7 @@ const prismaCode = /^P\d{4}$/;
  * Mapper for the errors of Prisma Client. Known codes become 400, 404, 409 or 503 errors with an
  * application code, and a client that cannot start becomes a 503. Nothing of the database is put
  * in the error, whose cause is the original. Other errors of Prisma are left unmapped, so they
- * are answered as a hidden 500.
+ * are answered as a hidden 500. A plain object, such as parsed JSON, is not taken for one of them.
  *
  * @param options - Retry-After of the 503 errors and errors of particular codes.
  * @returns A function for the map option.
@@ -48,7 +50,8 @@ const prismaCode = /^P\d{4}$/;
 export const prismaErrors =
     (options: PrismaErrorsOptions = {}): ErrorConversion =>
     (value) => {
-        if (!isRecord(value) || typeof value.clientVersion !== "string") return undefined;
+        if (!isRecord(value) || (!isError(value) && isPlainObject(value))) return undefined;
+        if (typeof value.clientVersion !== "string") return undefined;
         const starting = value.name === "PrismaClientInitializationError";
         const found = value.code ?? (starting ? value.errorCode : undefined);
         const code = typeof found === "string" && prismaCode.test(found) ? found : undefined;
@@ -62,7 +65,7 @@ export const prismaErrors =
         if (!mapping) return undefined;
         const [status, applicationCode, message] = mapping;
         return createError(status, {
-            msg: message,
+            message,
             code: applicationCode,
             cause: value,
             retryAfter: status === 503 ? options.retryAfter : undefined,

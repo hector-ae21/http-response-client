@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { STATUS_CODES } from "node:http";
-import client from "../lib/index.js";
+import * as library from "../dist/esm/index.js";
 
 const expected = {
     MultipleChoice: [300, "MultipleChoice"],
@@ -30,15 +30,15 @@ const expected = {
     UnsupportedMediaType: [415, "UnsupportedMediaType"],
     RequestedRangeNotSatisfiable: [416, "RequestedRangeNotSatisfiable"],
     ExpectationFailed: [417, "ExpectationFailed"],
-    ImATeapot: [418, "IAmATeapot"],
+    ImATeapot: [418, "ImATeapot"],
     MisdirectedRequest: [421, "MisdirectedRequest"],
     UnprocessableEntity: [422, "UnprocessableEntity"],
     Locked: [423, "Locked"],
     FailedDependency: [424, "FailedDependency"],
     TooEarly: [425, "TooEarly"],
-    UpgradeRequired: [426, "Upgrade Required"],
+    UpgradeRequired: [426, "UpgradeRequired"],
     PreconditionRequired: [428, "PreconditionRequired"],
-    TooManyRequests: [429, "Too Many Requests"],
+    TooManyRequests: [429, "TooManyRequests"],
     RequestHeaderFieldsTooLarge: [431, "RequestHeaderFieldsTooLarge"],
     UnavailableForLegalReasons: [451, "UnavailableForLegalReasons"],
     InternalServerError: [500, "InternalServerError"],
@@ -54,25 +54,34 @@ const expected = {
     NetworkAuthenticationRequired: [511, "NetworkAuthenticationRequired"],
 };
 
+const classes = Object.entries(library).filter(
+    ([, value]) => typeof value === "function" && typeof value.status === "number",
+);
+
 test("lists every exported error", () => {
-    assert.deepEqual(Object.keys(client.errors).sort(), Object.keys(expected).sort());
+    assert.deepEqual(classes.map(([name]) => name).sort(), Object.keys(expected).sort());
 });
 
 for (const [exported, [status, name]] of Object.entries(expected)) {
     test(`${exported} is a ${status} error named ${name}`, () => {
-        const error = new client.errors[exported]();
+        const error = new library[exported]();
 
         assert.ok(status in STATUS_CODES);
         assert.equal(error.status, status);
-        assert.equal(error.response.name, name);
-        assert.equal(error.response.message, error.message);
-        assert.equal(client.isHttpError(error), true);
+        assert.equal(error.name, name);
+        assert.equal(library[exported].name, name);
+        const { body } = library.renderError(error, { format: "classic", expose: true });
+        assert.deepEqual(
+            JSON.parse(body),
+            status === 304 ? null : { name, message: error.message },
+        );
+        assert.equal(library.isHttpError(error), true);
     });
 }
 
 test("gives each error its own default message", () => {
-    const messages = Object.values(client.errors).map((HttpError) => new HttpError().message);
+    const messages = classes.map(([, ErrorClass]) => new ErrorClass().message);
 
     assert.equal(new Set(messages).size, messages.length);
-    assert.ok(!messages.includes(client.createError(499).message));
+    assert.ok(!messages.includes(library.createError(499).message));
 });

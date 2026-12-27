@@ -67,14 +67,13 @@ http-response-client/
 │   ├── openapi/             # OpenAPI descriptions of problems and catalogs
 │   ├── testing/             # Assertion of problem responses
 │   ├── node/                # node:http adapter and shared response writing
-│   ├── types/               # Shared types
-│   ├── errors/              # Re-exports that keep the lib/errors paths
-│   └── middlewares/         # Deprecated errorCatcher
-├── types/                   # Types kept for earlier imports
+│   ├── i18n/                # Translations
+│   ├── prisma/              # Errors of Prisma Client
+│   ├── validation/          # Standard Schema validation
+│   └── types/               # Shared types
 ├── examples/                # One runnable server for each framework
 ├── test/
-├── lib/                     # ES modules (generated)
-└── cjs/                     # CommonJS (generated)
+└── dist/                    # ES modules in esm/, CommonJS in cjs/ (generated)
 ```
 
 ## Coding Guidelines
@@ -82,19 +81,22 @@ http-response-client/
 - TypeScript, ES modules, formatted with Prettier.
 - TSDoc comments only; shared types go in `src/types/`.
 - `src/core/`, `src/client/`, `src/fetch/` and `src/hono/` use only web-standard APIs.
+- The package has no runtime dependencies. An adapter describes the part of its framework that it
+  uses with its own types; only NestJS is imported at run time, as an optional peer dependency.
 
 ### Naming Conventions
 - Classes: PascalCase (e.g., `NotFound`)
 - Functions: camelCase (e.g., `createError`)
-- Files: kebab-case (e.g., `not-found.ts`)
+- Files: kebab-case (e.g., `create-error.ts`)
 
 ### Error Classes
 To add an error class:
 1. Add its status to `src/core/definitions.ts`.
 2. Declare the class in the file of its family: `client-errors.ts`, `redirect-errors.ts` or
    `server-errors.ts`.
-3. Add the re-export file under `src/errors/` and list it in the index of its folder.
-4. Update the tests and the documentation.
+3. Update the tests and the documentation.
+
+The name of a class is its export name and the `name` of its errors.
 
 ```typescript
 /** 404 Not Found. */
@@ -103,7 +105,8 @@ export class NotFound extends errorClass(404) {}
 
 ## Pull Request Process
 
-1. Update the README.md with details of changes if applicable
+1. Update the README.md if the overview changes; details belong to the
+   [documentation site](https://hector-ae21.github.io/http-response-client-docs/)
 2. Update the CHANGELOG.md following the existing format
 3. Ensure the checks pass: `npm run verify`
 4. The PR will be reviewed by maintainers
@@ -111,7 +114,7 @@ export class NotFound extends errorClass(404) {}
 
 ## CI/CD Pipeline
 
-When a change to `src/`, `types/`, `package.json` or `package-lock.json` reaches `main`, the
+When a change to `src/`, `package.json` or `package-lock.json` reaches `main`, the
 publishing workflow runs the checks and, if the version is new, publishes it to npm and creates
 its git tag.
 
@@ -138,7 +141,7 @@ Releases are automated through GitHub Actions:
 If you have any questions, please:
 - Open an issue with the "question" label
 - Check existing issues for similar questions
-- Review the README.md documentation
+- Read the [documentation](https://hector-ae21.github.io/http-response-client-docs/)
 
 ## Code of Conduct
 

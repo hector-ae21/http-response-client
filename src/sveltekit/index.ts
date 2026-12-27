@@ -35,13 +35,13 @@ const fromSvelteKitError = (value: unknown): HttpError | undefined => {
         if (!hasExactKeys(value, ["status", "text"])) return undefined;
         const { text: statusText, message } = value as Error & { text?: unknown };
         if (typeof statusText !== "string") return undefined;
-        return createError(status as number, { msg: text(message), cause: value });
+        return createError(status as number, { message: text(message), cause: value });
     }
     if (isPlainObject(value) || !hasExactKeys(value, ["status", "body"])) return undefined;
     if (!isRecord(body) || typeof body.message !== "string") return undefined;
     const { message, code, status: _status, ...extensions } = body;
     return createError(status as number, {
-        msg: text(message),
+        message: text(message),
         code: text(code),
         extensions,
         cause: value,

@@ -1,6 +1,10 @@
 import { isRecord } from "../core/record.js";
-import type { ErrorTranslator, TranslationEntry, TranslationMessages } from "../types/i18n.js";
-import type { TranslatorOptions } from "../types/i18n.js";
+import type {
+    ErrorTranslator,
+    TranslationEntry,
+    TranslationMessages,
+    TranslatorOptions,
+} from "../types/i18n.js";
 import type { Uninferred } from "../types/node.js";
 import { acceptLanguageOf, chooseLanguage } from "./language.js";
 

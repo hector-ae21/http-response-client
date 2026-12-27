@@ -1,8 +1,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { NotFound } from "../lib/index.js";
-import { sendError, withErrors } from "../lib/node/index.js";
+import { NotFound } from "../dist/esm/index.js";
+import { sendError, withErrors } from "../dist/esm/node/index.js";
 import { send, serve } from "./support/http.mjs";
 
 const marker = "s3cr3t-marker-9f2c";

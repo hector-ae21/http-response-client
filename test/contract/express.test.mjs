@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import express4 from "express4";
 import express5 from "express5";
-import { errorHandler, notFoundHandler } from "../../lib/express/index.js";
+import { errorHandler, notFoundHandler } from "../../dist/esm/express/index.js";
 import { serve } from "../support/http.mjs";
 import { contract } from "./run.mjs";
 

@@ -4,7 +4,7 @@
         "module": "NodeNext",
         "moduleResolution": "NodeNext",
         "rootDir": "src",
-        "outDir": "lib",
+        "outDir": "dist/esm",
         "declaration": true,
         "strict": true,
         "noUnusedLocals": true,
@@ -13,6 +13,6 @@
         "forceConsistentCasingInFileNames": true,
         "skipLibCheck": true
     },
-    "include": ["src", "types"],
-    "exclude": ["node_modules", "lib", "cjs"]
+    "include": ["src"],
+    "exclude": ["node_modules", "dist"]
 }

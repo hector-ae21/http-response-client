@@ -5,14 +5,14 @@ import { isRecord } from "../core/record.js";
 
 const standard = new Set(["message", "error", "statusCode"]);
 
-const readBody = (body: unknown): { msg?: string; details?: unknown } => {
-    if (typeof body === "string") return { msg: body || undefined };
+const readBody = (body: unknown): { message?: string; details?: unknown } => {
+    if (typeof body === "string") return { message: body || undefined };
     if (!isRecord(body)) return {};
     const { message, statusCode, ...rest } = body;
     const isStandard =
         typeof statusCode === "number" && Object.keys(body).every((name) => standard.has(name));
     const list = Array.isArray(message) ? message : undefined;
-    const msg = list ? list.join(", ") : typeof message === "string" ? message : undefined;
+    const joined = list ? list.join(", ") : typeof message === "string" ? message : undefined;
     let details: unknown;
     if (isStandard) {
         details = list;
@@ -21,7 +21,7 @@ const readBody = (body: unknown): { msg?: string; details?: unknown } => {
         const keys = Object.keys(members);
         if (keys.length > 0) details = list && keys.length === 1 ? list : members;
     }
-    return { msg: msg || undefined, details };
+    return { message: joined || undefined, details };
 };
 
 /**

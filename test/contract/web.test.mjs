@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
-import { NotFound } from "../../lib/index.js";
-import { withErrors as withFetchErrors } from "../../lib/fetch/index.js";
-import { withErrors as withNodeErrors } from "../../lib/node/index.js";
+import { NotFound } from "../../dist/esm/index.js";
+import { withErrors as withFetchErrors } from "../../dist/esm/fetch/index.js";
+import { withErrors as withNodeErrors } from "../../dist/esm/node/index.js";
 import { bridge, serve } from "../support/http.mjs";
 import { contract } from "./run.mjs";
 

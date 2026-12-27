@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
-import { NotFound, ServiceUnavailable, createError, toProblem } from "../lib/index.js";
-import { ensureOk, errorFromResponse, parseError } from "../lib/client/index.js";
+import { NotFound, ServiceUnavailable, createError, toProblem } from "../dist/esm/index.js";
+import { ensureOk, errorFromResponse, parseError } from "../dist/esm/client/index.js";
 
 const marker = "s3cr3t-marker-9f2c";
 const defaultMessage = new NotFound().message;

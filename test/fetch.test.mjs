@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Found, NotFound } from "../lib/index.js";
-import { errorResponse, withErrors } from "../lib/fetch/index.js";
+import { Found, NotFound } from "../dist/esm/index.js";
+import { errorResponse, withErrors } from "../dist/esm/fetch/index.js";
 
 const marker = "s3cr3t-marker-9f2c";
 const request = new Request("http://example.com/users/1");

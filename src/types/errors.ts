@@ -1,12 +1,5 @@
 import type { HttpError } from "../core/http-error.js";
 
-/** Name, registered reason phrase and default message of a status code. */
-export interface HttpErrorDefinition {
-    readonly name: string;
-    readonly phrase: string;
-    readonly message: string;
-}
-
 /** Response headers of an error. */
 export type HttpHeaders = Record<string, string | string[]>;
 
@@ -42,25 +35,14 @@ export interface HttpErrorOptions {
     allow?: readonly string[];
     /** Challenges of the www-authenticate header. */
     authenticate?: string | readonly string[];
+    /** Never given. It makes the types reject an Error where options are expected. */
+    stack?: never;
 }
 
 /** Options that also carry the message. */
 export interface HttpErrorInit extends HttpErrorOptions {
-    msg?: string;
-    /** Synonym of msg. */
+    /** Message of the error. */
     message?: string;
-}
-
-/** Body returned by the response property of an error. */
-export interface ErrorBody {
-    name: string;
-    message: string;
-}
-
-/** Value returned by the toObject method of an error. */
-export interface ErrorObject {
-    status: number;
-    res: ErrorBody;
 }
 
 /** RFC 9457 problem document. */

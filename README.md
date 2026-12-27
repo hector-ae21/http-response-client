@@ -106,7 +106,7 @@ from `http-response-client/<name>`.
 | AWS Lambda | `lambda` | `export const handler = withErrors(async (event) => ...);` |
 
 Details and limits of each one are in
-[Frameworks](https://hector-ae21.github.io/http-response-client-docs/frameworks/), and there are
+[Frameworks](https://hector-ae21.github.io/http-response-client-docs/latest/frameworks/), and there are
 runnable examples in [`examples/`](https://github.com/hector-ae21/http-response-client/tree/main/examples).
 
 ## Safety rules
@@ -122,27 +122,27 @@ runnable examples in [`examples/`](https://github.com/hector-ae21/http-response-
 
 ## Features
 
-- [Getting started](https://hector-ae21.github.io/http-response-client-docs/getting-started/):
+- [Getting started](https://hector-ae21.github.io/http-response-client-docs/latest/getting-started/):
   one class for each status, `createError`, `HttpError` and their options.
-- [Error catalog](https://hector-ae21.github.io/http-response-client-docs/guides/error-catalog/):
+- [Error catalog](https://hector-ae21.github.io/http-response-client-docs/latest/guides/error-catalog/):
   `defineErrors` with typed params.
-- [Validation](https://hector-ae21.github.io/http-response-client-docs/guides/validation/): any
+- [Validation](https://hector-ae21.github.io/http-response-client-docs/latest/guides/validation/): any
   Standard Schema, such as zod, valibot or arktype.
-- [Databases](https://hector-ae21.github.io/http-response-client-docs/guides/databases/): errors
+- [Databases](https://hector-ae21.github.io/http-response-client-docs/latest/guides/databases/): errors
   of Prisma Client as 400, 404, 409 and 503.
-- [Translations](https://hector-ae21.github.io/http-response-client-docs/guides/translations/):
+- [Translations](https://hector-ae21.github.io/http-response-client-docs/latest/guides/translations/):
   detail and title by `Accept-Language`.
-- [Forwarding](https://hector-ae21.github.io/http-response-client-docs/guides/forwarding/):
+- [Forwarding](https://hector-ae21.github.io/http-response-client-docs/latest/guides/forwarding/):
   errors of one service through another.
-- [Logging](https://hector-ae21.github.io/http-response-client-docs/guides/logging/): `onError`
+- [Logging](https://hector-ae21.github.io/http-response-client-docs/latest/guides/logging/): `onError`
   and request identifiers.
-- [Formats](https://hector-ae21.github.io/http-response-client-docs/guides/formats/): problem
+- [Formats](https://hector-ae21.github.io/http-response-client-docs/latest/guides/formats/): problem
   documents, the classic `{ name, message }` body or your own.
-- [OpenAPI](https://hector-ae21.github.io/http-response-client-docs/guides/openapi/): responses
+- [OpenAPI](https://hector-ae21.github.io/http-response-client-docs/latest/guides/openapi/): responses
   of a catalog.
-- [Testing](https://hector-ae21.github.io/http-response-client-docs/guides/testing/):
+- [Testing](https://hector-ae21.github.io/http-response-client-docs/latest/guides/testing/):
   `assertProblem`.
-- [Reference](https://hector-ae21.github.io/http-response-client-docs/reference/): every entry
+- [Reference](https://hector-ae21.github.io/http-response-client-docs/latest/reference/): every entry
   point and option.
 
 ## Supported versions

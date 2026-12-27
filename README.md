@@ -7,7 +7,7 @@ HTTP errors for both sides of an API: thrown on the server, recovered on the cli
 
 An API needs every failure to have the right status and a predictable body, and must not send
 the message of an internal error to the client. With this library you throw an error class, and
-the Express handler answers with an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem
+the handler of your framework answers with an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem
 document. Messages of server errors and of unknown errors stay on the server. The code that calls
 the API turns that response back into the same error, with `fetch`, axios or another client.
 
@@ -19,7 +19,11 @@ npm install http-response-client
 
 Requires Node.js 20 or later. Works with `import` and `require`, and ships its own types.
 
-## Express in 30 seconds
+## Framework setups
+
+Every adapter takes the same [options](#map-and-onerror) and answers the same problem document.
+
+### Express
 
 ```js
 import express from "express";
@@ -50,12 +54,133 @@ app.listen(3000);
 }
 ```
 
-The handler works with Express 4 and 5. Express 5 also sends rejected promises to it; in
-Express 4, pass the errors of asynchronous code to `next` yourself. If the response has already
-started, the error is passed to the next handler. Otherwise, headers that would corrupt the
-error response, such as `Content-Encoding`, `Content-Length`, `ETag` or `Cache-Control`, are
-removed first. A 304 keeps the `ETag`, `Cache-Control`, `Expires` and `Last-Modified` of the
-route.
+Express 5 also sends rejected promises to the handler; in Express 4, pass the errors of
+asynchronous code to `next` yourself.
+
+### Fastify
+
+```js
+import fastify from "fastify";
+import { errorHandler, notFoundHandler } from "http-response-client/fastify";
+
+const app = fastify();
+
+app.setErrorHandler(errorHandler({ onError: (error) => console.error(error) }));
+app.setNotFoundHandler(notFoundHandler());
+```
+
+The response is written with the methods of `reply`, so hooks such as `onSend` run. Fastify adds
+`charset=utf-8` to the content type.
+
+### NestJS
+
+```ts
+import { Module } from "@nestjs/common";
+import { HttpErrorsModule } from "http-response-client/nest";
+
+@Module({ imports: [HttpErrorsModule.forRoot()] })
+export class AppModule {}
+```
+
+Or, without the module, `app.useGlobalFilters(new HttpErrorFilter(options))`. Both work on the
+Express and Fastify platforms. `@nestjs/common` and `@nestjs/core` are optional peer
+dependencies. In GraphQL and RPC contexts the filter does nothing, so Nest behaves as without it.
+
+### Hono
+
+```js
+import { Hono } from "hono";
+import { errorHandler, notFoundHandler } from "http-response-client/hono";
+
+const app = new Hono();
+
+app.onError(errorHandler({ onError: (error) => console.error(error) }));
+app.notFound(notFoundHandler());
+```
+
+Headers already set on the context, such as those of `hono/cors`, are kept. `context.request` is
+`c.req`.
+
+### Next.js and other fetch handlers
+
+```ts
+// app/users/[id]/route.ts
+import { NotFound } from "http-response-client";
+import { withErrors } from "http-response-client/fetch";
+
+export const GET = withErrors(
+    async (_request: Request, { params }: { params: Promise<{ id: string }> }) => {
+        const { id } = await params;
+        throw new NotFound(`User ${id} does not exist`);
+    },
+);
+```
+
+The handler keeps its arguments and always resolves to a `Response`. A thrown `Response` is
+returned as it is, and the errors that Next.js throws for `redirect()`, `notFound()` and dynamic
+rendering are thrown again. `errorResponse(error, options, request)` builds the response of an
+error where there is no handler to wrap.
+
+### node:http
+
+```js
+import { createServer } from "node:http";
+import { NotFound } from "http-response-client";
+import { withErrors } from "http-response-client/node";
+
+createServer(
+    withErrors(() => {
+        throw new NotFound();
+    }),
+).listen(3000);
+```
+
+`withErrors` answers what the listener throws and what its promise rejects with.
+`sendError(response, error, options, request)` answers one error.
+
+There is a runnable example of each framework in [`examples/`](https://github.com/hector-ae21/http-response-client/tree/main/examples).
+
+### Responses being prepared
+
+Headers that would corrupt the error response, such as `Content-Encoding`, `Content-Length`,
+`ETag` or `Cache-Control`, are removed first. A 304 keeps the `ETag`, `Cache-Control`, `Expires`
+and `Last-Modified` of the route. If the response has already started, the error is reported to
+`onError`. In Express it is then passed to `next`; the Fastify, NestJS and `node:http` adapters
+destroy the connection of an unfinished response.
+
+### What each adapter converts
+
+These conversions run after `map` and before the ones of [other libraries](#errors-of-other-libraries).
+
+| Adapter | Thrown value | Result |
+| --- | --- | --- |
+| `/fastify` | Failed schema validation | 400 with an `errors` member: `[{ detail, pointer, in }]` |
+| `/fastify` | Error with an `FST_` code | Same status, message sent below 500 |
+| `/fastify` | Syntax error of a JSON body | 400 |
+| `/nest` | `HttpException` | Same status and message; a message list is joined and kept in `details`; other members of a custom response go to `details` |
+| `/nest` on Fastify | Errors of Fastify | As `/fastify` |
+| `/hono` | `HTTPException` | Same status, message and cause; one built with its own `res` returns it |
+
+As everywhere, the message and details of a status of 500 or above are not sent. A validation
+failure of Fastify looks like this, with `pointer` written as in RFC 9457 and `in` naming the part
+of the request (`body`, `querystring`, `params` or `headers`):
+
+```json
+{ "errors": [{ "detail": "must be integer", "pointer": "#/age", "in": "body" }] }
+```
+
+### Supported versions
+
+| Adapter | Tested with |
+| --- | --- |
+| `/express` | Express 4 and 5 |
+| `/fastify` | Fastify 4 and 5 |
+| `/nest` | NestJS 10, 11 and 12 on Express; 12 on Fastify |
+| `/hono` | Hono 4, and Hono 5 on Node.js 22.12 or later |
+| `/fetch` | Node.js `Request` and `Response`; Next.js 16 route handlers |
+| `/node` | `node:http` |
+
+NestJS 12 ships only ES modules: to `require` `/nest` with it, Node.js 20.19 or later is needed.
 
 ## Your own error catalog
 
@@ -378,7 +503,9 @@ errorHandler({
 Both `map` and a format function are synchronous; if one of them fails, the response is a
 generic 500. The response does not wait for `onError`, and its failures are ignored.
 
-In TypeScript, give the type of the request to read it: `errorHandler<Request>({ ... })`.
+In TypeScript, give the type of the request of your framework to read all of it:
+`errorHandler<Request>({ ... })`. Without it, Express types it as `unknown` and the other adapters
+as the members they share with their framework, such as `url`.
 
 ## Errors of other libraries
 
@@ -393,7 +520,7 @@ In TypeScript, give the type of the request to read it: `errorHandler<Request>({
 A `status` or `statusCode` property alone is not trusted: the error of an HTTP client carries
 the status of another server.
 
-## Without Express
+## Other servers
 
 `toHttpError(value)` converts any value, `toProblem(error)` builds the problem document, and
 `renderError(value, options, context)` returns the status, headers and body to write:

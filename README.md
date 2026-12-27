@@ -346,6 +346,139 @@ api.interceptors.response.use(undefined, (error) => {
 The status of the response always wins over the one in the body. Members of another type are
 ignored, as are the `__proto__`, `constructor` and `prototype` keys.
 
+## Validation
+
+`validate(schema, value, options?)` checks a value with any
+[Standard Schema](https://standardschema.dev), such as zod, valibot or arktype. It resolves to the
+typed output or rejects with a 422:
+
+```js
+import express from "express";
+import { z } from "zod";
+import { errorHandler } from "http-response-client/express";
+import { validate } from "http-response-client/validation";
+
+const NewUser = z.object({ name: z.string(), age: z.number().min(18) });
+
+const app = express();
+app.use(express.json());
+
+app.post("/users", async (request, response) => {
+    const user = await validate(NewUser, request.body, { in: "body" });
+    response.status(201).json(user);
+});
+
+app.use(errorHandler());
+app.listen(3000);
+```
+
+`POST /users` with `{ "name": "Ada", "age": 12 }` answers `422`:
+
+```json
+{
+    "type": "about:blank",
+    "title": "Unprocessable Content",
+    "status": 422,
+    "detail": "Validation failed",
+    "code": "VALIDATION_FAILED",
+    "errors": [{ "detail": "Too small: expected number to be >=18", "pointer": "#/age", "in": "body" }]
+}
+```
+
+- Options: `status` (422 or 400), `code`, `in`, and `maxIssues` (100 items by default).
+- `detail` is the message of the schema and is sent. The library never adds the received value,
+  but some messages quote it, such as those of valibot: set your own messages for private fields.
+- Each `detail` and `pointer` is cut at 500 characters; a long pointer then names an ancestor of the value.
+- `validateSync` is for synchronous schemas; `validationError([{ message, path }], options?)`
+  builds the error by hand.
+- On the client, `validationIssues(error)` gives the `errors` of an error read with `ensureOk` or
+  `parseError`, typed as `ValidationIssue[]`.
+- `map: schemaErrors(options?)` converts errors thrown by zod, valibot or arktype themselves. A
+  schema that fails on your own data also becomes a 4xx then, so prefer `validate`.
+
+## Prisma
+
+```js
+import { errorHandler } from "http-response-client/express";
+import { prismaErrors } from "http-response-client/prisma";
+
+app.use(errorHandler({ map: prismaErrors({ retryAfter: 5 }) }));
+```
+
+A unique constraint that fails (`P2002`) answers `409`, with nothing of the database:
+
+```json
+{
+    "type": "about:blank",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "A record with the same value already exists",
+    "code": "UNIQUE_CONSTRAINT"
+}
+```
+
+| Prisma code | Status | `code` |
+| --- | --- | --- |
+| `P2001`, `P2015`, `P2018`, `P2025` | 404 | `RECORD_NOT_FOUND` |
+| `P2002` | 409 | `UNIQUE_CONSTRAINT` |
+| `P2003` | 409 | `FOREIGN_KEY_CONSTRAINT` |
+| `P2014` | 409 | `RELATION_CONSTRAINT` |
+| `P2034` | 409 | `WRITE_CONFLICT` |
+| `P2000`, `P2006`, `P2011`, `P2012`, `P2019`, `P2020` | 400 | `INVALID_VALUE` |
+| `P1001`, `P1002`, `P1008`, `P1017`, `P2024`, `P2037`, client that cannot start | 503 | `DATABASE_UNAVAILABLE` |
+
+Anything else, validation errors of the client included, stays a hidden 500.
+`codes: { P2002: (error) => new Conflict("Email taken") }` replaces one; returning `undefined`
+keeps the built-in error. Tested with Prisma Client 6 and 7; Prisma ORM 8 is not covered. In
+Prisma 7, an error that a driver adapter throws without a Prisma code stays a 500.
+
+## Translations
+
+`translator` builds the `translate` option from the texts of each language, looked up by
+application code and then by status:
+
+```js
+import { errorHandler } from "http-response-client/express";
+import { translator } from "http-response-client/i18n";
+import { errors } from "./errors.js";
+
+const translate = translator(
+    {
+        es: {
+            USER_NOT_FOUND: ({ id }) => `No existe el usuario ${id}`,
+            404: { title: "No encontrado" },
+        },
+    },
+    { fallback: "en" },
+);
+
+app.use(errorHandler({ translate }));
+```
+
+With the [catalog](#your-own-error-catalog) above, `GET /users/42` with
+`Accept-Language: es-MX` answers `404` with `Content-Language: es` and `Vary: Accept-Language`:
+
+```json
+{
+    "type": "https://example.com/problems/USER_NOT_FOUND",
+    "title": "No encontrado",
+    "status": 404,
+    "detail": "No existe el usuario 42",
+    "code": "USER_NOT_FOUND",
+    "params": { "id": "42" }
+}
+```
+
+- `translator<typeof errors>(...)` checks codes and params against the catalog.
+- A hidden error is only looked up by status, and neither its message nor its params reach the
+  functions. `code` and `errors` are not translated.
+- A text that is missing, or a function that fails, keeps the original one. `fallback` is the
+  language of the requests that accept none of yours.
+- In the classic format the detail replaces `message`; a format function receives
+  `context.translation`. You can also write `translate(error, context)` yourself, returning
+  `{ detail?, title?, language }`.
+- `Vary` is added to the one already set, such as that of CORS.
+
 ## Between services
 
 The error of another service is not the answer for your caller. When an error with `remote`

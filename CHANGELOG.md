@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0] - 2026-12-27
+
+### Added
+
+- `http-response-client/validation`: `validate` and `validateSync` for Standard Schema,
+  `validationError`, the `schemaErrors` mapper and the `validationIssues` reader, with the
+  `ValidationIssue` type.
+- `http-response-client/prisma`: the `prismaErrors` mapper for Prisma Client 6 and 7.
+- `http-response-client/i18n`: `translator`, and the `translate` option of every handler, which
+  sets `Content-Language` and adds `Accept-Language` to `Vary`.
+
+### Changed
+
+- The `Vary` header of an error is added to the one already set on the response, not written over it.
+
 ## [2.3.0] - 2026-12-27
 
 ### Added

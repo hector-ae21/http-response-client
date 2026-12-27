@@ -1,7 +1,7 @@
 {
     "name": "http-response-client",
     "type": "module",
-    "version": "2.3.0",
+    "version": "2.4.0",
     "description": "HTTP errors for both sides of an API: typed error catalogs, handlers for Express, Fastify, NestJS, Hono, fetch and node:http with RFC 9457 problem details, and a fetch or axios client",
     "main": "lib/index.js",
     "types": "lib/index.d.ts",
@@ -27,6 +27,15 @@
             ],
             "node": [
                 "./lib/node/index.d.ts"
+            ],
+            "validation": [
+                "./lib/validation/index.d.ts"
+            ],
+            "prisma": [
+                "./lib/prisma/index.d.ts"
+            ],
+            "i18n": [
+                "./lib/i18n/index.d.ts"
             ]
         }
     },
@@ -121,6 +130,36 @@
                 "default": "./cjs/node/index.js"
             }
         },
+        "./validation": {
+            "import": {
+                "types": "./lib/validation/index.d.ts",
+                "default": "./lib/validation/index.js"
+            },
+            "require": {
+                "types": "./cjs/validation/index.d.ts",
+                "default": "./cjs/validation/index.js"
+            }
+        },
+        "./prisma": {
+            "import": {
+                "types": "./lib/prisma/index.d.ts",
+                "default": "./lib/prisma/index.js"
+            },
+            "require": {
+                "types": "./cjs/prisma/index.d.ts",
+                "default": "./cjs/prisma/index.js"
+            }
+        },
+        "./i18n": {
+            "import": {
+                "types": "./lib/i18n/index.d.ts",
+                "default": "./lib/i18n/index.js"
+            },
+            "require": {
+                "types": "./cjs/i18n/index.d.ts",
+                "default": "./cjs/i18n/index.js"
+            }
+        },
         "./package.json": "./package.json",
         "./lib": {
             "import": {
@@ -207,8 +246,8 @@
         "format": "prettier --write src test scripts examples .github package.json tsconfig.json tsconfig.cjs.json tsconfig.browser.json eslint.config.mjs .prettierrc.json",
         "format:check": "prettier --check src test scripts examples .github package.json tsconfig.json tsconfig.cjs.json tsconfig.browser.json eslint.config.mjs .prettierrc.json",
         "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.cjs.json --noEmit && tsc -p tsconfig.browser.json",
-        "test": "node --test test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/examples.test.mjs test/package.test.mjs",
-        "coverage": "node --test --experimental-test-coverage test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/examples.test.mjs test/package.test.mjs",
+        "test": "node --test test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/validation.test.mjs test/prisma.test.mjs test/i18n.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/examples.test.mjs test/package.test.mjs",
+        "coverage": "node --test --experimental-test-coverage test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/validation.test.mjs test/prisma.test.mjs test/i18n.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/examples.test.mjs test/package.test.mjs",
         "verify": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run coverage",
         "test:compat": "npm run build && node test/compat/run.mjs"
     },
@@ -231,6 +270,10 @@
         "fetch",
         "axios",
         "client",
+        "validation",
+        "standard-schema",
+        "zod",
+        "prisma",
         "typescript",
         "api",
         "node"
@@ -249,6 +292,7 @@
         "@types/express": "^5.0.5",
         "@types/node": "^24.10.1",
         "@typescript-eslint/parser": "^8.77.0",
+        "arktype": "^2.2.10",
         "axios": "^1.23.0",
         "eslint": "^9.39.5",
         "eslint-plugin-tsdoc": "^0.5.4",
@@ -262,7 +306,9 @@
         "prettier": "^3.10.3",
         "reflect-metadata": "^0.2.2",
         "rxjs": "^7.8.2",
-        "typescript": "^5.9.3"
+        "typescript": "^5.9.3",
+        "valibot": "^1.6.0",
+        "zod": "^4.6.7"
     },
     "bugs": {
         "url": "https://github.com/hector-ae21/http-response-client/issues"

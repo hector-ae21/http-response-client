@@ -1,7 +1,9 @@
 import { BadRequest } from "../core/client-errors.js";
 import { createError } from "../core/create-error.js";
 import type { HttpError } from "../core/http-error.js";
+import { escapeSegment, toFragment } from "../core/pointer.js";
 import { isRecord } from "../core/record.js";
+import { validationIssue } from "../core/validation-issue.js";
 
 const text = (value: unknown): string | undefined =>
     typeof value === "string" && value !== "" ? value : undefined;
@@ -9,10 +11,10 @@ const text = (value: unknown): string | undefined =>
 const toPointer = (failure: Record<string, unknown>): string => {
     const params = isRecord(failure.params) ? failure.params : {};
     const missing = text(params.missingProperty);
-    const path =
+    return toFragment(
         (text(failure.instancePath) ?? "") +
-        (missing === undefined ? "" : `/${missing.replace(/~/g, "~0").replace(/\//g, "~1")}`);
-    return `#${encodeURI(path).replace(/#/g, "%23")}`;
+            (missing === undefined ? "" : `/${escapeSegment(missing)}`),
+    );
 };
 
 /**
@@ -28,11 +30,11 @@ export const fromFastifyError = (value: unknown): HttpError | undefined => {
     const message = text(value.message);
     const code = text(value.code);
     if (Array.isArray(validation) && typeof validationContext === "string") {
-        const errors = validation.filter(isRecord).map((failure) => ({
-            detail: text(failure.message),
-            pointer: toPointer(failure),
-            in: validationContext,
-        }));
+        const errors = validation
+            .filter(isRecord)
+            .map((failure) =>
+                validationIssue(failure.message, toPointer(failure), validationContext),
+            );
         return new BadRequest({ msg: message, code, cause: value, extensions: { errors } });
     }
     if (value instanceof SyntaxError && statusCode === 400) {

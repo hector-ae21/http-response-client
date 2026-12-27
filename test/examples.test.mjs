@@ -51,3 +51,28 @@ test("runs the route handler of the Next.js example", async () => {
     assert.equal(response.status, 404);
     assert.deepEqual(await response.json(), expected);
 });
+
+test("runs the validation example", { timeout: 30_000 }, async () => {
+    const { child, url } = start("validation");
+    try {
+        const response = await fetch(`${await url}/users`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ name: "Ada", age: 12 }),
+        });
+
+        assert.equal(response.status, 422);
+        assert.deepEqual(await response.json(), {
+            type: "about:blank",
+            title: "Unprocessable Content",
+            status: 422,
+            detail: "Validation failed",
+            code: "VALIDATION_FAILED",
+            errors: [
+                { detail: "Too small: expected number to be >=18", pointer: "#/age", in: "body" },
+            ],
+        });
+    } finally {
+        child.kill();
+    }
+});

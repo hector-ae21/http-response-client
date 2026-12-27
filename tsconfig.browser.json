@@ -6,5 +6,5 @@
         "skipLibCheck": false,
         "noEmit": true
     },
-    "include": ["src/client", "src/core", "src/fetch", "src/hono"]
+    "include": ["src/client", "src/core", "src/fetch", "src/hono", "src/validation"]
 }

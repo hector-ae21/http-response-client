@@ -78,6 +78,24 @@ export const buildHeaders = (options: HttpErrorOptions): HttpHeaders => {
 };
 
 /**
+ * Joins the names of Vary headers, without repeating any.
+ *
+ * @param values - Header values, texts or lists. Any other value is ignored.
+ * @returns The joined header, "*" when one of them is.
+ */
+export const mergeVary = (...values: unknown[]): string => {
+    const names = new Map<string, string>();
+    for (const value of values.flat()) {
+        if (typeof value !== "string") continue;
+        for (const part of value.split(",")) {
+            const name = part.trim();
+            if (name !== "" && !names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+        }
+    }
+    return names.has("*") ? "*" : [...names.values()].join(", ");
+};
+
+/**
  * Keeps the headers that can safely be written in a response. The location is percent-encoded,
  * and the headers that describe the body are ignored.
  *

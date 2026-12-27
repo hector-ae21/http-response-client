@@ -30,7 +30,10 @@ export function contract(name, start, { prepares = true, lengthOfHead = true, sk
             test(item.name, async () => {
                 const { port, reports } = applications.get(item.options ?? "default");
                 const count = reports.length;
-                const response = await send(port, item.path, { method: item.method });
+                const response = await send(port, item.path, {
+                    method: item.method,
+                    headers: item.headers,
+                });
 
                 item.check(response, { prepares, lengthOfHead });
                 assert.ok(!JSON.stringify(response).includes(marker), "leaks the marker");

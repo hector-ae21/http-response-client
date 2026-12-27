@@ -1,5 +1,6 @@
 import { NotFound } from "../core/client-errors.js";
 import { createError } from "../core/create-error.js";
+import { mergeVary } from "../core/headers.js";
 import { renderWith } from "../core/render.js";
 import { replacedHeaders, toHeaders } from "../fetch/response.js";
 import type { ErrorHandlerOptions, RenderedError } from "../types/handler.js";
@@ -30,8 +31,11 @@ const isHonoException = (value: unknown): value is HonoException =>
     typeof (value as HonoException).getResponse === "function";
 
 const write = <Incoming>(context: HonoContextLike<Incoming>, rendered: RenderedError): Response => {
-    for (const name of replacedHeaders(rendered)) context.header(name, undefined);
-    const headers = toHeaders(rendered);
+    const { vary, ...own } = rendered.headers;
+    const written = { ...rendered, headers: own };
+    for (const name of replacedHeaders(written)) context.header(name, undefined);
+    const headers = toHeaders(written);
+    if (vary !== undefined) context.header("vary", mergeVary(vary), { append: true });
     for (const cookie of headers.getSetCookie()) {
         context.header("set-cookie", cookie, { append: true });
     }

@@ -8,16 +8,29 @@ import { contract } from "./run.mjs";
 const [major, minor] = process.versions.node.split(".").map(Number);
 const tooOld = major < 22 || (major === 22 && minor < 12);
 
+const isError = (value) => {
+    try {
+        return value instanceof Error;
+    } catch {
+        return false;
+    }
+};
+
 const application =
     (Application) =>
     async ({ routes, options }) => {
         const app = new Application();
         for (const route of routes) {
-            app.get(route.path, (context) => {
+            app.get(route.path, async (context) => {
                 for (const [name, value] of Object.entries(route.prepare ?? {})) {
                     context.header(name, value);
                 }
-                return route.run();
+                try {
+                    return await route.run();
+                } catch (value) {
+                    if (isError(value)) throw value;
+                    return errorHandler(options)(value, context);
+                }
             });
         }
         app.onError(errorHandler(options));

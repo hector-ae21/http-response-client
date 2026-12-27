@@ -1,8 +1,8 @@
 {
     "name": "http-response-client",
     "type": "module",
-    "version": "2.4.0",
-    "description": "HTTP errors for both sides of an API: typed error catalogs, handlers for Express, Fastify, NestJS, Hono, fetch and node:http with RFC 9457 problem details, and a fetch or axios client",
+    "version": "2.5.0",
+    "description": "HTTP errors for both sides of an API: typed error catalogs, RFC 9457 problem details handlers for Express, Fastify, NestJS, Hono, Koa, hapi and more, and a fetch or axios client",
     "main": "lib/index.js",
     "types": "lib/index.d.ts",
     "typesVersions": {
@@ -27,6 +27,30 @@
             ],
             "node": [
                 "./lib/node/index.d.ts"
+            ],
+            "koa": [
+                "./lib/koa/index.d.ts"
+            ],
+            "hapi": [
+                "./lib/hapi/index.d.ts"
+            ],
+            "h3": [
+                "./lib/h3/index.d.ts"
+            ],
+            "elysia": [
+                "./lib/elysia/index.d.ts"
+            ],
+            "sveltekit": [
+                "./lib/sveltekit/index.d.ts"
+            ],
+            "lambda": [
+                "./lib/lambda/index.d.ts"
+            ],
+            "openapi": [
+                "./lib/openapi/index.d.ts"
+            ],
+            "testing": [
+                "./lib/testing/index.d.ts"
             ],
             "validation": [
                 "./lib/validation/index.d.ts"
@@ -128,6 +152,86 @@
             "require": {
                 "types": "./cjs/node/index.d.ts",
                 "default": "./cjs/node/index.js"
+            }
+        },
+        "./koa": {
+            "import": {
+                "types": "./lib/koa/index.d.ts",
+                "default": "./lib/koa/index.js"
+            },
+            "require": {
+                "types": "./cjs/koa/index.d.ts",
+                "default": "./cjs/koa/index.js"
+            }
+        },
+        "./hapi": {
+            "import": {
+                "types": "./lib/hapi/index.d.ts",
+                "default": "./lib/hapi/index.js"
+            },
+            "require": {
+                "types": "./cjs/hapi/index.d.ts",
+                "default": "./cjs/hapi/index.js"
+            }
+        },
+        "./h3": {
+            "import": {
+                "types": "./lib/h3/index.d.ts",
+                "default": "./lib/h3/index.js"
+            },
+            "require": {
+                "types": "./cjs/h3/index.d.ts",
+                "default": "./cjs/h3/index.js"
+            }
+        },
+        "./elysia": {
+            "import": {
+                "types": "./lib/elysia/index.d.ts",
+                "default": "./lib/elysia/index.js"
+            },
+            "require": {
+                "types": "./cjs/elysia/index.d.ts",
+                "default": "./cjs/elysia/index.js"
+            }
+        },
+        "./sveltekit": {
+            "import": {
+                "types": "./lib/sveltekit/index.d.ts",
+                "default": "./lib/sveltekit/index.js"
+            },
+            "require": {
+                "types": "./cjs/sveltekit/index.d.ts",
+                "default": "./cjs/sveltekit/index.js"
+            }
+        },
+        "./lambda": {
+            "import": {
+                "types": "./lib/lambda/index.d.ts",
+                "default": "./lib/lambda/index.js"
+            },
+            "require": {
+                "types": "./cjs/lambda/index.d.ts",
+                "default": "./cjs/lambda/index.js"
+            }
+        },
+        "./openapi": {
+            "import": {
+                "types": "./lib/openapi/index.d.ts",
+                "default": "./lib/openapi/index.js"
+            },
+            "require": {
+                "types": "./cjs/openapi/index.d.ts",
+                "default": "./cjs/openapi/index.js"
+            }
+        },
+        "./testing": {
+            "import": {
+                "types": "./lib/testing/index.d.ts",
+                "default": "./lib/testing/index.js"
+            },
+            "require": {
+                "types": "./cjs/testing/index.d.ts",
+                "default": "./cjs/testing/index.js"
             }
         },
         "./validation": {
@@ -246,8 +350,8 @@
         "format": "prettier --write src test scripts examples .github package.json tsconfig.json tsconfig.cjs.json tsconfig.browser.json eslint.config.mjs .prettierrc.json",
         "format:check": "prettier --check src test scripts examples .github package.json tsconfig.json tsconfig.cjs.json tsconfig.browser.json eslint.config.mjs .prettierrc.json",
         "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.cjs.json --noEmit && tsc -p tsconfig.browser.json",
-        "test": "node --test test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/validation.test.mjs test/prisma.test.mjs test/i18n.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/examples.test.mjs test/package.test.mjs",
-        "coverage": "node --test --experimental-test-coverage test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/validation.test.mjs test/prisma.test.mjs test/i18n.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/examples.test.mjs test/package.test.mjs",
+        "test": "node --test test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/koa.test.mjs test/hapi.test.mjs test/h3.test.mjs test/elysia.test.mjs test/sveltekit.test.mjs test/lambda.test.mjs test/request-id.test.mjs test/openapi.test.mjs test/testing.test.mjs test/validation.test.mjs test/prisma.test.mjs test/i18n.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/contract/koa.test.mjs test/contract/hapi.test.mjs test/contract/h3.test.mjs test/contract/elysia.test.mjs test/contract/sveltekit.test.mjs test/contract/lambda.test.mjs test/examples.test.mjs test/package.test.mjs",
+        "coverage": "node --test --experimental-test-coverage test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/koa.test.mjs test/hapi.test.mjs test/h3.test.mjs test/elysia.test.mjs test/sveltekit.test.mjs test/lambda.test.mjs test/request-id.test.mjs test/openapi.test.mjs test/testing.test.mjs test/validation.test.mjs test/prisma.test.mjs test/i18n.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/contract/koa.test.mjs test/contract/hapi.test.mjs test/contract/h3.test.mjs test/contract/elysia.test.mjs test/contract/sveltekit.test.mjs test/contract/lambda.test.mjs test/examples.test.mjs test/package.test.mjs",
         "verify": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run coverage",
         "test:compat": "npm run build && node test/compat/run.mjs"
     },
@@ -266,22 +370,31 @@
         "nestjs",
         "hono",
         "nextjs",
+        "koa",
+        "hapi",
+        "h3",
+        "elysia",
+        "sveltekit",
+        "aws-lambda",
+        "openapi",
         "error-handler",
         "fetch",
         "axios",
         "client",
+        "typescript",
+        "api",
+        "node",
         "validation",
         "standard-schema",
         "zod",
-        "prisma",
-        "typescript",
-        "api",
-        "node"
+        "prisma"
     ],
     "author": "Hector L. Arrechea <hectorlazaroarrechea@gmail.com> (https://github.com/hector-ae21)",
     "license": "MIT",
     "devDependencies": {
+        "@elysiajs/node": "^1.4.5",
         "@hapi/boom": "^10.0.1",
+        "@hapi/hapi": "^21.4.15",
         "@hono/node-server": "~2.1.13",
         "@nestjs/common": "^12.7.6",
         "@nestjs/core": "^12.7.6",
@@ -289,24 +402,30 @@
         "@nestjs/platform-express": "^12.7.6",
         "@nestjs/platform-fastify": "^12.7.6",
         "@nestjs/websockets": "^12.7.6",
+        "@seriousme/openapi-schema-validator": "^2.12.0",
+        "@types/aws-lambda": "^8.10.166",
         "@types/express": "^5.0.5",
+        "@types/koa": "^3.0.6",
         "@types/node": "^24.10.1",
         "@typescript-eslint/parser": "^8.77.0",
-        "arktype": "^2.2.10",
         "axios": "^1.23.0",
+        "elysia": "^1.4.34",
         "eslint": "^9.39.5",
         "eslint-plugin-tsdoc": "^0.5.4",
         "express4": "npm:express@^4.22.3",
         "express5": "npm:express@^5.3.0",
         "fastify": "^5.12.10",
+        "h3": "^2.1.2",
         "hono": "^4.13.28",
         "hono5": "npm:hono@^5.0.6",
         "http-errors": "^2.0.1",
         "http-response-client-2.0.4": "npm:http-response-client@^2.0.4",
+        "koa": "^3.3.1",
         "prettier": "^3.10.3",
         "reflect-metadata": "^0.2.2",
         "rxjs": "^7.8.2",
         "typescript": "^5.9.3",
+        "arktype": "^2.2.10",
         "valibot": "^1.6.0",
         "zod": "^4.6.7"
     },

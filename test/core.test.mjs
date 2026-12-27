@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import { runInNewContext } from "node:vm";
 import createHttpError from "http-errors";
 import Boom from "@hapi/boom";
 import olderCopy from "http-response-client-2.0.4";
@@ -11,6 +12,7 @@ import DefaultDeep from "../lib/errors/default-error.js";
 import UnusedDeep from "../lib/errors/redirects/unused.js";
 
 const {
+    BadGateway,
     BadRequest,
     DefaultError,
     HttpError,
@@ -276,6 +278,63 @@ test("converts Boom errors", () => {
     assert.ok(hidden instanceof InternalServerError);
     assert.equal(hidden.expose, false);
     assert.ok(!renderError(Boom.badGateway(marker)).body.includes(marker));
+});
+
+test("takes only a real Error for one of http-errors or Boom", () => {
+    const boom = Boom.forbidden("not yours");
+    const elsewhere = runInNewContext(
+        `Object.assign(new Error("elsewhere"), { isBoom: true, output: { statusCode: 409 } })`,
+    );
+    const tagged = {
+        [Symbol.toStringTag]: "Error",
+        expose: true,
+        status: 403,
+        message: marker,
+    };
+
+    assert.equal(toHttpError(boom).status, 403);
+    assert.equal(toHttpError(elsewhere).status, 409);
+    for (const value of [{ ...boom }, JSON.parse(JSON.stringify(boom)), tagged]) {
+        assert.equal(toHttpError(value).status, 500);
+    }
+});
+
+test("answers 502 for a Boom error that reports the response of another service", () => {
+    const upstream = new Boom.Boom(`Response Error: 401 ${marker}`, {
+        statusCode: 401,
+        data: { isResponseError: true, payload: marker },
+    });
+    const error = toHttpError(upstream);
+
+    assert.ok(error instanceof BadGateway);
+    assert.equal(error.cause, upstream);
+    assert.ok(!renderError(upstream).body.includes(marker));
+});
+
+test("keeps the default message of a Boom error whose payload message was removed", () => {
+    const removed = Boom.notFound(marker);
+    delete removed.output.payload.message;
+    const emptied = Boom.notFound(marker);
+    emptied.output.payload.message = "";
+
+    for (const value of [removed, emptied]) {
+        const error = toHttpError(value);
+        assert.equal(error.message, new NotFound().message);
+    }
+});
+
+test("does not throw for a branded value that is hostile", () => {
+    const hostile = new Proxy(
+        {},
+        {
+            get: (_target, name) => {
+                if (typeof name === "symbol") return true;
+                throw new Error(marker);
+            },
+        },
+    );
+
+    assert.equal(toHttpError(hostile).status, 500);
 });
 
 test("converts a URIError with status 400 only", () => {

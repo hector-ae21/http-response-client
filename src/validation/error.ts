@@ -1,10 +1,12 @@
 import { createError } from "../core/create-error.js";
 import type { HttpError } from "../core/http-error.js";
 import { escapeSegment, toFragment } from "../core/pointer.js";
-import { maxIssueText, validationIssue } from "../core/validation-issue.js";
+import {
+    maxIssues as defaultMaxIssues,
+    maxIssueText,
+    validationIssue,
+} from "../core/validation-issue.js";
 import type { StandardIssue, ValidationErrorOptions } from "../types/validation.js";
-
-const defaultMaxIssues = 100;
 
 const pointerOf = (path: StandardIssue["path"]): string => {
     let pointer = "";

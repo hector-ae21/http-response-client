@@ -1,6 +1,7 @@
 import { NotFound } from "../core/client-errors.js";
 import { createError } from "../core/create-error.js";
 import { mergeVary } from "../core/headers.js";
+import { attempt } from "../core/inspect.js";
 import { renderWith } from "../core/render.js";
 import { replacedHeaders, toHeaders } from "../fetch/response.js";
 import type { ErrorHandlerOptions, RenderedError } from "../types/handler.js";
@@ -33,7 +34,8 @@ const isHonoException = (value: unknown): value is HonoException =>
 const write = <Incoming>(context: HonoContextLike<Incoming>, rendered: RenderedError): Response => {
     const { vary, ...own } = rendered.headers;
     const written = { ...rendered, headers: own };
-    for (const name of replacedHeaders(written)) context.header(name, undefined);
+    const cacheControl = attempt(() => context.res?.headers.get("cache-control"));
+    for (const name of replacedHeaders(written, cacheControl)) context.header(name, undefined);
     const headers = toHeaders(written);
     if (vary !== undefined) context.header("vary", mergeVary(vary), { append: true });
     for (const cookie of headers.getSetCookie()) {
@@ -48,8 +50,9 @@ const write = <Incoming>(context: HonoContextLike<Incoming>, rendered: RenderedE
 
 /**
  * Error handler for Hono, given to onError. An HTTPException keeps its status and cause, and one
- * built with its own response gives that response. Headers already set on the context are kept,
- * except those that would corrupt the error.
+ * built with its own response gives that response, unless it cannot be built, as when its body
+ * was already read. Headers already set on the context are kept, except those that would corrupt
+ * the error.
  *
  * @param options - Handler options.
  * @returns The error handler.
@@ -69,8 +72,12 @@ export const errorHandler =
             });
         });
         if (!own) return write(context, rendered);
-        const response = own.getResponse();
-        return context.newResponse(response.body, response);
+        try {
+            const response = own.getResponse();
+            return context.newResponse(response.body, response);
+        } catch {
+            return write(context, rendered);
+        }
     };
 
 /**

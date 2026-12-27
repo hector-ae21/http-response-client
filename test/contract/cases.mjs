@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { runInNewContext } from "node:vm";
 import createHttpError from "http-errors";
 import {
     Conflict,
@@ -11,7 +12,7 @@ import {
 } from "http-response-client";
 import { errorFromResponse } from "http-response-client/client";
 import { translator } from "http-response-client/i18n";
-import { validate } from "http-response-client/validation";
+import { schemaErrors, validate } from "http-response-client/validation";
 
 export const marker = "s3cr3t-marker-9f2c";
 
@@ -53,6 +54,7 @@ const variesOn = (response, ...names) => {
 
 export const optionSets = {
     translated: { translate },
+    schemas: { map: schemaErrors() },
     default: {},
     classic: { format: "classic" },
     custom: {
@@ -62,6 +64,7 @@ export const optionSets = {
         }),
     },
     exposed: { expose: true },
+    identified: { requestId: () => "request-1" },
     mapped: {
         map: (value) =>
             value instanceof DuplicateKey ? new Conflict("Already exists") : undefined,
@@ -94,7 +97,152 @@ const thrown = (value) => () => {
     throw value;
 };
 
+const hidden = (response) => {
+    problem(response, 500, { code: undefined, errors: undefined, details: undefined });
+    assert.equal(response.headers["set-cookie"], undefined);
+    assert.equal(response.headers.location, undefined);
+};
+
+const impostor = (members) => () => {
+    throw JSON.parse(JSON.stringify(members));
+};
+
+const forged = { "set-cookie": "sid=evil", location: "https://evil.example" };
+
+const impostors = {
+    "http-errors": { expose: true, status: 503, message: marker, headers: forged },
+    "a client error of http-errors": { expose: true, status: 403, message: marker },
+    Boom: {
+        isBoom: true,
+        message: marker,
+        output: { statusCode: 401, payload: { message: marker }, headers: forged },
+    },
+    Fastify: {
+        validation: [{ instancePath: "", message: marker }],
+        validationContext: "body",
+        message: marker,
+    },
+    "a coded Fastify error": { code: "FST_ERR_X", statusCode: 400, message: marker },
+    "hapi validation": {
+        isBoom: true,
+        details: [{ message: marker, path: ["a"] }],
+        output: { statusCode: 400, payload: { message: marker, validation: {} } },
+    },
+    "an Elysia status": {
+        constructor: { name: "ElysiaCustomStatusResponse" },
+        code: 418,
+        response: marker,
+    },
+    "an h3 error": {
+        name: "HTTPError",
+        status: 404,
+        statusCode: 404,
+        message: marker,
+        headers: forged,
+    },
+    "the error of SvelteKit": { status: 404, body: { status: 404, message: marker } },
+    "a redirect": { status: 302, location: "https://evil.example" },
+};
+
+const trap = () => {
+    throw new Error(marker);
+};
+
+const traps = Object.fromEntries(Object.getOwnPropertyNames(Reflect).map((name) => [name, trap]));
+
+const revoked = () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+    return proxy;
+};
+
+const guarded = () => {
+    const error = new Error(marker);
+    for (const name of [
+        "cause",
+        "code",
+        "constructor",
+        "digest",
+        "headers",
+        "isBoom",
+        "output",
+        "remote",
+        "response",
+        "status",
+        "statusCode",
+        "unhandled",
+        "validation",
+    ]) {
+        Object.defineProperty(error, name, { get: trap });
+    }
+    return error;
+};
+
+const hostile = {
+    "a revoked Proxy": revoked,
+    "a Proxy whose traps throw": () => new Proxy({}, traps),
+    "an error whose getters throw": guarded,
+};
+
 export const cases = [
+    ...Object.entries(impostors).map(([name, members], index) => ({
+        name: `does not trust a JSON value that looks like ${name}`,
+        path: `/impostor-${index}`,
+        run: impostor(members),
+        check: hidden,
+    })),
+    {
+        name: "does not trust a JSON value that looks like a zod error",
+        options: "schemas",
+        path: "/impostor-zod",
+        run: impostor({ name: "ZodError", issues: [{ message: marker, path: [] }] }),
+        check: hidden,
+    },
+    ...Object.entries(hostile).map(([name, make], index) => ({
+        name: `answers ${name}`,
+        path: `/hostile-${index}`,
+        hostile: true,
+        opaque: name.includes("Proxy"),
+        run: () => {
+            throw make();
+        },
+        check: (response) => problem(response, 500),
+    })),
+    {
+        name: "keeps the status of an http-errors error of another realm",
+        path: "/realm",
+        run: () => {
+            throw runInNewContext(
+                `Object.assign(new Error("elsewhere"), { status: 403, expose: true })`,
+            );
+        },
+        check: (response) => problem(response, 403, { detail: "elsewhere" }),
+    },
+    {
+        name: "answers when the route set a Trailer",
+        path: "/trailer",
+        prepare: { trailer: "x-checksum" },
+        run: () => {
+            throw new NotFound("trailer");
+        },
+        check: (response) => {
+            problem(response, 404, { detail: "trailer" });
+            assert.equal(response.headers.trailer, undefined);
+        },
+    },
+    {
+        name: "keeps a Cache-Control that forbids shared caching",
+        path: "/private",
+        prepare: { "cache-control": "private, no-store", expires: staleValues.expires },
+        run: () => {
+            throw new NotFound("private");
+        },
+        check: (response, { prepares }) => {
+            problem(response, 404);
+            assert.equal(response.headers.expires, undefined);
+            if (prepares) assert.equal(response.headers["cache-control"], "private, no-store");
+        },
+    },
     {
         name: "answers a thrown class",
         path: "/thrown",
@@ -307,6 +455,15 @@ export const cases = [
         path: "/exposed",
         run: thrown(new Error("visible while developing")),
         check: (response) => problem(response, 500, { detail: "visible while developing" }),
+    },
+    {
+        name: "sends the request id",
+        options: "identified",
+        path: "/request-id",
+        run: () => {
+            throw new NotFound("missing");
+        },
+        check: (response) => problem(response, 404, { requestId: "request-1" }),
     },
     {
         name: "lists the issues of a failed validation",

@@ -47,6 +47,18 @@ for (const [version, Hono, cors, HTTPException] of [
                 res: new Response("own body", { headers: { "x-own": "yes" } }),
             });
         });
+        app.get("/read", async () => {
+            const res = new Response("own body");
+            await res.text();
+            throw new HTTPException(401, { res, message: "read" });
+        });
+        app.get("/broken", () => {
+            const exception = new HTTPException(401, { res: new Response(), message: "broken" });
+            exception.getResponse = () => {
+                throw new Error(marker);
+            };
+            throw exception;
+        });
         app.onError(errorHandler(options));
         app.notFound(notFoundHandler(options));
 
@@ -97,6 +109,15 @@ for (const [version, Hono, cors, HTTPException] of [
 
             assert.equal(response.status, 503);
             assert.ok(!(await response.text()).includes(marker));
+        });
+
+        test("answers when the response of an HTTPException cannot be built", async () => {
+            for (const name of ["read", "broken"]) {
+                const response = await get(`/${name}`);
+
+                assert.equal(response.status, 401);
+                assert.equal((await response.json()).detail, name);
+            }
         });
 
         test("returns the response of an HTTPException that carries one", async () => {

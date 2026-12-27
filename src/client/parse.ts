@@ -10,6 +10,7 @@ const members = new Set([
     "code",
     "details",
     "params",
+    "requestId",
 ]);
 const unsafe = new Set(["__proto__", "constructor", "prototype"]);
 const maxDepth = 64;

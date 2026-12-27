@@ -6,6 +6,9 @@ export interface ExpressResponse {
     removeHeader(name: string): unknown;
     getHeader?(name: string): unknown;
     end(body?: string): unknown;
+    statusMessage?: string;
+    getHeaderNames?(): string[];
+    destroy?(): unknown;
 }
 
 /** Express next callback. */

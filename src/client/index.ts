@@ -1,5 +1,7 @@
 import { createError } from "../core/create-error.js";
 import type { HttpError } from "../core/http-error.js";
+import { isRecord } from "../core/record.js";
+import { isRequestId } from "../core/request-id.js";
 import type { ClientOptions, ResponseData, ResponseLike } from "../types/client.js";
 import { limitText, readBody, type ReadResult } from "./body.js";
 import { readHeaders, retryAfterSeconds } from "./headers.js";
@@ -24,6 +26,7 @@ const buildError = (
     const copied = readHeaders(headers);
     const parsed = truncated ? body : parseJson(body);
     const error = createError(status, readErrorBody(parsed, copied["content-type"]));
+    const requestId = isRecord(parsed) ? parsed.requestId : undefined;
     Object.defineProperty(error, "remote", {
         value: Object.freeze({
             status,
@@ -31,6 +34,7 @@ const buildError = (
             headers: Object.freeze(copied),
             body: parsed,
             retryAfter: retryAfterSeconds(copied["retry-after"]),
+            ...(isRequestId(requestId) && { requestId }),
         }),
     });
     return error;

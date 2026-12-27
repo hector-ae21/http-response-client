@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { GET } from "../examples/next/route.js";
+import { GET as svelteKitGet } from "../examples/sveltekit/+server.js";
+import { handler } from "../examples/lambda/handler.mjs";
 
 const expected = {
     type: "about:blank",
@@ -30,7 +32,9 @@ function start(framework) {
     return { child, url };
 }
 
-for (const framework of ["express", "fastify", "nest", "hono", "node"]) {
+const servers = ["express", "fastify", "nest", "hono", "node", "koa", "hapi", "h3", "elysia"];
+
+for (const framework of servers) {
     test(`runs the ${framework} example`, { timeout: 30_000 }, async () => {
         const { child, url } = start(framework);
         try {
@@ -50,6 +54,25 @@ test("runs the route handler of the Next.js example", async () => {
 
     assert.equal(response.status, 404);
     assert.deepEqual(await response.json(), expected);
+});
+
+test("runs the handler of the SvelteKit example", async () => {
+    const url = new URL("http://localhost/users/42");
+    const response = await svelteKitGet({
+        request: new Request(url),
+        url,
+        params: { id: "42" },
+    });
+
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), expected);
+});
+
+test("runs the Lambda example", async () => {
+    const result = await handler({ version: "2.0", pathParameters: { id: "42" } });
+
+    assert.equal(result.statusCode, 404);
+    assert.deepEqual(JSON.parse(result.body), expected);
 });
 
 test("runs the validation example", { timeout: 30_000 }, async () => {

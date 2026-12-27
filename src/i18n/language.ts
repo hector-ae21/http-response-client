@@ -57,26 +57,42 @@ export const chooseLanguage = (
 
 type HeaderReader = (name: string) => unknown;
 
+interface Headed {
+    headers?: unknown;
+    multiValueHeaders?: unknown;
+    header?: unknown;
+    request?: { headers?: unknown };
+}
+
+const name = "accept-language";
+
+const readHeader = (headers: unknown): unknown => {
+    if (typeof headers !== "object" || headers === null) return undefined;
+    const reader = (headers as { get?: HeaderReader }).get;
+    if (typeof reader === "function") return reader.call(headers, name);
+    const own = (headers as Record<string, unknown>)[name];
+    if (own !== undefined) return own;
+    const entry = Object.entries(headers).find(([key]) => key.toLowerCase() === name);
+    return entry?.[1];
+};
+
 /**
- * Reads the Accept-Language header of the request of any adapter: a headers object of Node.js, a
- * Headers object of the fetch API or a header method, as that of Hono.
+ * Reads the Accept-Language header of the request of any adapter: a headers object of Node.js or
+ * of a Lambda event, with names in any case, its multiValueHeaders, a Headers object of the
+ * fetch API, the request of a SvelteKit event or a header method, as that of Hono.
  *
  * @param request - Request given to the options.
  * @returns The header, or an empty text.
  */
 export const acceptLanguageOf = (request: unknown): string => {
     try {
-        const { headers, header } = (request ?? {}) as {
-            headers?: { get?: HeaderReader; "accept-language"?: unknown };
-            header?: HeaderReader;
-        };
-        const value = headers
-            ? typeof headers.get === "function"
-                ? headers.get("accept-language")
-                : headers["accept-language"]
-            : typeof header === "function"
-              ? header.call(request, "accept-language")
-              : undefined;
+        const source = (request ?? {}) as Headed;
+        const { header } = source;
+        const value =
+            readHeader(source.headers) ??
+            readHeader(source.multiValueHeaders) ??
+            readHeader(source.request?.headers) ??
+            (typeof header === "function" ? header.call(request, name) : undefined);
         const text = Array.isArray(value) ? value.join(",") : value;
         return typeof text === "string" ? text : "";
     } catch {

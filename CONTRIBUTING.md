@@ -58,6 +58,14 @@ http-response-client/
 │   ├── nest/                # NestJS adapter
 │   ├── hono/                # Hono adapter
 │   ├── fetch/               # Fetch and Next.js adapter; no Node.js APIs
+│   ├── koa/                 # Koa adapter
+│   ├── hapi/                # hapi adapter
+│   ├── h3/                  # h3 and Nitro adapter
+│   ├── elysia/              # Elysia adapter
+│   ├── sveltekit/           # SvelteKit adapter
+│   ├── lambda/              # AWS Lambda adapter
+│   ├── openapi/             # OpenAPI descriptions of problems and catalogs
+│   ├── testing/             # Assertion of problem responses
 │   ├── node/                # node:http adapter and shared response writing
 │   ├── types/               # Shared types
 │   ├── errors/              # Re-exports that keep the lib/errors paths

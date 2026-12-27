@@ -1,4 +1,5 @@
 import { Catch, Logger, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
+import { attempt, isError } from "../core/inspect.js";
 import { isRecord } from "../core/record.js";
 import { fromFastifyError } from "../fastify/convert.js";
 import { sendReply } from "../fastify/reply.js";
@@ -14,19 +15,50 @@ const isFastifyReply = (response: unknown): response is FastifyReplyLike => {
     return typeof reply.code === "function" && reply.raw !== undefined;
 };
 
+interface SocketException {
+    getError(): unknown;
+}
+
+const isWsException = (value: unknown): value is SocketException => {
+    if (!isError(value) || typeof (value as Partial<SocketException>).getError !== "function") {
+        return false;
+    }
+    let prototype = Object.getPrototypeOf(value) as object | null;
+    while (prototype !== null) {
+        if (prototype.constructor.name === "WsException") return true;
+        prototype = Object.getPrototypeOf(prototype) as object | null;
+    }
+    return false;
+};
+
+const logSocket = (value: unknown): void => {
+    attempt(() => new Logger("WsExceptionsHandler").error(value));
+};
+
+const socketPayload = (exception: unknown): unknown => {
+    const unknownError = { status: "error", message: "Internal server error" };
+    try {
+        if (!isWsException(exception)) {
+            logSocket(exception);
+            return unknownError;
+        }
+        const error = exception.getError();
+        if (isError(error)) {
+            logSocket(error);
+            return unknownError;
+        }
+        return isRecord(error) ? error : { status: "error", message: error };
+    } catch {
+        logSocket(exception);
+        return unknownError;
+    }
+};
+
 const answerSocket = (exception: unknown, host: ArgumentsHost): void => {
     const client = host.switchToWs().getClient<{
         emit?: (event: string, payload: unknown) => unknown;
     }>();
-    const getError = (exception as { getError?: () => unknown } | null)?.getError;
-    let payload: unknown = { status: "error", message: "Internal server error" };
-    if (typeof getError === "function") {
-        const error = getError.call(exception);
-        payload = isRecord(error) ? error : { status: "error", message: error };
-    } else {
-        new Logger("WsExceptionsHandler").error(exception);
-    }
-    client.emit?.("exception", payload);
+    client.emit?.("exception", socketPayload(exception));
 };
 
 /**

@@ -73,6 +73,7 @@ export interface ProblemDocument {
     code?: string;
     details?: unknown;
     params?: unknown;
+    requestId?: string;
     [member: string]: unknown;
 }
 

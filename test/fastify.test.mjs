@@ -38,6 +38,17 @@ async function application(reports) {
         { schema: { querystring: { type: "object", required: ["term"] } } },
         () => "ok",
     );
+    app.get("/many", () => {
+        throw Object.assign(new Error("invalid"), {
+            validation: Array.from({ length: 150 }, () => ({ instancePath: "", message: "bad" })),
+            validationContext: "body",
+        });
+    });
+    app.get("/trailer", (_request, reply) => {
+        reply.header("trailer", "x-checksum");
+        reply.raw.statusMessage = "bad\r\nmessage";
+        throw new NotFound("trailer");
+    });
     app.get("/started", (_request, reply) => {
         reply.raw.write("partial");
         throw new NotFound(marker);
@@ -77,6 +88,19 @@ describe(`Fastify ${version}`, () => {
         assert.equal(body.errors[0].in, "body");
         assert.equal(body.errors[0].pointer, "#/name");
         assert.match(body.errors[0].detail, /required/);
+    });
+
+    test("lists at most 100 failures", async () => {
+        const body = JSON.parse((await request("/many")).body);
+
+        assert.equal(body.errors.length, 100);
+    });
+
+    test("answers when the route set a Trailer and an invalid status message", async () => {
+        const response = await request("/trailer");
+
+        assert.equal(response.status, 404);
+        assert.equal(JSON.parse(response.body).detail, "trailer");
     });
 
     test("writes JSON Pointers", async () => {

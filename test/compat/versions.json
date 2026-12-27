@@ -6,6 +6,20 @@
             "http-errors": "2.0.1"
         }
     },
+    "koa2": {
+        "suite": "koa",
+        "dependencies": {
+            "koa": "2.16.4",
+            "http-errors": "2.0.1"
+        }
+    },
+    "h3v1": {
+        "suite": "h3",
+        "dependencies": {
+            "h3": "1.15.11",
+            "http-errors": "2.0.1"
+        }
+    },
     "nest10": {
         "suite": "nest",
         "dependencies": {

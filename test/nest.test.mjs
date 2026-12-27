@@ -167,6 +167,33 @@ describe(`Nest ${version} outside HTTP`, () => {
         );
     });
 
+    test("sends nothing of an Error or of what is not a WsException", async () => {
+        const sent = [];
+        const client = { emit: (_event, payload) => sent.push(payload) };
+        const request = () =>
+            Object.assign(new Error(marker), {
+                config: { headers: { Authorization: marker } },
+            });
+        class Refused extends websockets.WsException {}
+        const revoked = Proxy.revocable({}, {});
+        revoked.revoke();
+
+        for (const value of [
+            new websockets.WsException(request()),
+            new Refused(request()),
+            new microservices.RpcException({ secret: marker }),
+            { getError: () => ({ secret: marker }) },
+            Object.assign(new Error(marker), { getError: () => marker }),
+            revoked.proxy,
+        ]) {
+            filter.catch(value, host("ws", client));
+        }
+        filter.catch(new Refused({ reason: "full" }), host("ws", client));
+
+        const generic = { status: "error", message: "Internal server error" };
+        assert.deepEqual(sent, [...Array(6).fill(generic), { reason: "full" }]);
+    });
+
     test("sends the error of a gateway as Nest does", async () => {
         const sent = [];
         const client = { emit: (event, payload) => sent.push([event, payload]) };

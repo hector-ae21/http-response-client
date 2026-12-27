@@ -6,6 +6,8 @@ export interface NodeResponse {
     setHeader(name: string, value: number | string | string[]): unknown;
     removeHeader(name: string): unknown;
     getHeader?(name: string): unknown;
+    statusMessage?: string;
+    getHeaderNames?(): string[];
     end(body?: string): unknown;
     destroy(): unknown;
 }

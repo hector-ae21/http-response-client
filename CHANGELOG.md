@@ -5,6 +5,57 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.0] - 2026-12-27
+
+### Added
+
+- `http-response-client/koa`: `errorHandler` and `notFoundHandler` for Koa 2 and 3. Caught
+  values are still emitted as the `error` event of the application.
+- `http-response-client/hapi`: `httpErrors` plugin and `errorHandler` for hapi 21, with the
+  conversion of Boom responses.
+- `http-response-client/h3`: `errorHandler` and `withErrors` for h3 1 and 2.
+- `http-response-client/elysia`: `errorHandler` for Elysia 1, with failed validations listed in
+  an `errors` member.
+- `http-response-client/sveltekit`: `withErrors` for `+server` handlers of SvelteKit 2 and 3.
+- `http-response-client/lambda`: `withErrors` for API Gateway and load balancer events.
+- `http-response-client/openapi`: `problemSchema`, `errorResponses` and `components`.
+- `http-response-client/testing`: `assertProblem`.
+- The `translate`, `Vary` and validation behavior of the other adapters in the new ones, and a
+  `validation` option in `errorResponses`.
+- The `requestId` option, sent as the `requestId` member, given to `onError` and format
+  functions, and read by the client into `remote.requestId`.
+
+### Changed
+
+- `requestId` is a reserved problem member: `extensions.requestId` is no longer sent.
+- Errors of http-errors, Boom and Fastify are only recognized when they are real `Error` objects,
+  of any realm, and `schemaErrors` ignores plain objects. Anything else is a hidden 500.
+- A Boom error with `data.isResponseError`, as those of Wreck, is a hidden 502.
+- A Boom error below 500 whose payload message was removed gets the default message of its
+  status, not its own message.
+- A `Cache-Control` with `no-store`, `no-cache` or `private` already set on a response is kept.
+- `Trailer` is neither kept on an error response nor taken from the headers of an error.
+- The WebSocket filter of Nest sends the content of a `WsException` only. An `Error` given to it,
+  an `RpcException` and other objects with `getError` are sent as `Internal server error`.
+
+### Security
+
+Versions 2.1.0 to 2.4.0 are affected as follows; upgrade if any of these applies.
+
+- A thrown plain object, such as the parsed body of another service, could be taken for an error
+  of http-errors or Boom, and from 2.3.0 of Fastify: it chose the status, the message sent and,
+  for the first two, the response headers, `set-cookie` included. From 2.4.0 `schemaErrors`
+  also took it for a validation error.
+- From 2.3.0, the Nest filter sent an `Error` wrapped in a `WsException` to the WebSocket client
+  with all its enumerable properties, such as the request configuration and `Authorization`
+  header of an HTTP client error.
+- The error of another service thrown by Wreck passed on its status and reason phrase.
+- A response with a `Trailer` header or an invalid status message made the handler throw, which
+  could end the process of a `node:http` server.
+- From 2.3.0, a thrown value with a getter that throws, or a revoked Proxy, could make a handler
+  reject instead of answering.
+- From 2.3.0, the Fastify handler listed every failure of a validation, without a limit.
+
 ## [2.4.0] - 2026-12-27
 
 ### Added

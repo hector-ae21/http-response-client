@@ -1,5 +1,8 @@
 import type { ValidationIssue } from "../types/validation.js";
 
+/** Largest number of items listed by default. */
+export const maxIssues = 100;
+
 /** Longest detail and pointer of an item, in characters. */
 export const maxIssueText = 500;
 

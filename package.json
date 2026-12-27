@@ -1,7 +1,7 @@
 {
     "name": "http-response-client",
     "type": "module",
-    "version": "2.0.1",
+    "version": "2.0.2",
     "description": "Package to format a service response and handle errors",
     "main": "lib/index",
     "types": "lib/index.d.ts",
@@ -36,5 +36,11 @@
     "homepage": "https://github.com/hector-ae21/http-response-client#readme",
     "dependencies": {
         "express": "^5.1.0"
+    },
+    "overrides": {
+        "mocha": {
+            "glob": "^14.0.6",
+            "minimatch": "^11.0.8"
+        }
     }
 }

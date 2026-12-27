@@ -57,5 +57,28 @@
             "@types/jest": "30.0.0",
             "@types/node": "24.19.5"
         }
+    },
+    "prisma6": {
+        "suite": "prisma",
+        "dependencies": {
+            "prisma": "6.19.3",
+            "@prisma/client": "6.19.3"
+        }
+    },
+    "prisma7": {
+        "suite": "prisma",
+        "dependencies": {
+            "prisma": "7.10.1",
+            "@prisma/client": "7.10.1",
+            "@prisma/adapter-libsql": "7.10.1"
+        }
+    },
+    "prisma7postgres": {
+        "suite": "prismaPostgres",
+        "dependencies": {
+            "prisma": "7.10.1",
+            "@prisma/client": "7.10.1",
+            "@prisma/adapter-pg": "7.10.1"
+        }
     }
 }

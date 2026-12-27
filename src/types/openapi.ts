@@ -1,4 +1,5 @@
 import type { CatalogEntry, ErrorCatalog, ErrorDefinition } from "./catalog.js";
+import type { ValidationErrorOptions } from "./validation.js";
 
 /** A JSON Schema object. */
 export type JsonSchema = Record<string, unknown>;
@@ -15,6 +16,8 @@ export interface ErrorResponsesOptions extends OpenApiOptions {
     ref?: boolean;
     /** Params of the example of each code whose message is built from them. */
     params?: Record<string, object>;
+    /** Adds the response of a failed validation, with the options given to validate. */
+    validation?: boolean | Pick<ValidationErrorOptions, "status" | "code" | "in">;
 }
 
 /** A catalog, or some of its entries. */

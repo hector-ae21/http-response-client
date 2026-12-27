@@ -30,6 +30,8 @@ import {
 } from "http-response-client/hono";
 import { HttpErrorFilter, HttpErrorsModule } from "http-response-client/nest";
 import { errorResponse, withErrors as fetchErrors } from "http-response-client/fetch";
+import { translator } from "http-response-client/i18n";
+import { prismaErrors } from "http-response-client/prisma";
 import { sendError, withErrors as nodeErrors } from "http-response-client/node";
 
 const shared: ErrorHandlerOptions = { format: "classic" };
@@ -78,12 +80,34 @@ createServer(
 );
 createServer((request, response) => sendError(response, new Error(), shared, request));
 
+const translate = translator({ es: { "404": "No encontrado" } });
+app5.setErrorHandler(
+    fastifyErrors({ translate, map: prismaErrors(), onError: (_o, { request }) => request?.url }),
+);
+hono4.onError(honoErrors({ translate, onError: (_o, { request }) => request?.path }));
+createServer(
+    nodeErrors((_request, response) => response.end(), {
+        translate,
+        onError: (_original, { request }) => request?.url,
+    }),
+);
+
 const koa = new Koa();
 koa.use(koaErrors());
 koa.use(koaErrors(shared));
 koa.use(koaErrors({ onError: (_original, { request }) => request?.url }));
 koa.use(koaErrors<Koa.Request>({ requestId: (request) => request.get("x-request-id") }));
 koa.use(koaNotFound());
+koa.use(koaErrors({ translate }));
+
+export const translatedRoutes = [
+    new H3({ onError: h3Errors({ translate }) }),
+    new Elysia().onError(elysiaErrors({ translate })),
+    kitErrors(async (event: { request: Request; url: URL }) => Response.json(event.url), {
+        translate,
+    }),
+    lambdaErrors(async () => ({ statusCode: 200 }), { translate }),
+];
 
 export async function hapi(): Promise<void> {
     const server = Hapi.server();

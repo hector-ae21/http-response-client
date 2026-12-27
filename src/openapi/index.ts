@@ -37,6 +37,7 @@ export const problemSchema = (options: OpenApiOptions = {}): JsonSchema => {
                 type: "array",
                 items: {
                     type: "object",
+                    required: ["detail", "pointer"],
                     properties: { detail: string, pointer: string, in: string },
                 },
             },
@@ -59,10 +60,11 @@ export const components = (options: OpenApiOptions = {}): OpenApiComponents => (
 /**
  * Builds the OpenAPI responses of the errors of a catalog: one response for each status, with
  * one example for each code. A message built from params uses the params given for its code,
- * and the default message of its status without them.
+ * and the default message of its status without them. The validation option adds the response
+ * of a failed validation, under 422 or 400.
  *
  * @param errors - A catalog, or a list of its entries.
- * @param options - OpenAPI version, use of components and params of the examples.
+ * @param options - OpenAPI version, use of components, params of the examples and validation.
  * @returns A responses object, keyed by status.
  */
 export const errorResponses = (
@@ -71,6 +73,13 @@ export const errorResponses = (
 ): Record<string, OpenApiResponse> => {
     const schema = options.ref ? { $ref: "#/components/schemas/Problem" } : problemSchema(options);
     const responses: Record<string, OpenApiResponse> = {};
+    const add = (status: number, code: string, detail: string, value: Record<string, unknown>) => {
+        const response = (responses[status] ??= {
+            description: definitions[status]?.phrase ?? "Error",
+            content: { "application/problem+json": { schema, examples: {} } },
+        });
+        response.content["application/problem+json"].examples[code] = { summary: detail, value };
+    };
     for (const { code, status, definition } of Object.values(errors)) {
         const known = definitions[status];
         const fallback = known?.message ?? unexpectedMessage;
@@ -81,21 +90,34 @@ export const errorResponses = (
             detail = message(given as never);
         }
         const title = definition.title ?? known?.phrase;
-        const response = (responses[status] ??= {
-            description: known?.phrase ?? "Error",
-            content: { "application/problem+json": { schema, examples: {} } },
+        add(status, code, detail, {
+            type: definition.type ?? "about:blank",
+            ...(title !== undefined && { title }),
+            status,
+            detail,
+            code,
+            ...(given !== undefined && { params: given }),
         });
-        response.content["application/problem+json"].examples[code] = {
-            summary: detail,
-            value: {
-                type: definition.type ?? "about:blank",
-                ...(title !== undefined && { title }),
-                status,
-                detail,
-                code,
-                ...(given !== undefined && { params: given }),
-            },
-        };
+    }
+    if (options.validation) {
+        const given = options.validation === true ? {} : options.validation;
+        const status = given.status === 400 ? 400 : 422;
+        const code = given.code ?? "VALIDATION_FAILED";
+        const detail = "Validation failed";
+        add(status, code, detail, {
+            type: "about:blank",
+            title: definitions[status]?.phrase,
+            status,
+            detail,
+            code,
+            errors: [
+                {
+                    detail: "Invalid value",
+                    pointer: "#/name",
+                    ...(given.in !== undefined && { in: given.in }),
+                },
+            ],
+        });
     }
     return responses;
 };

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Validator } from "@seriousme/openapi-schema-validator";
 import { defineErrors, renderError } from "http-response-client";
 import { components, errorResponses, problemSchema } from "http-response-client/openapi";
+import { validationError } from "http-response-client/validation";
 
 const errors = defineErrors(
     {
@@ -72,6 +73,19 @@ describe("openapi", () => {
             "The requested resource could not be found but may be available in the future",
         );
         assert.equal(example.value.params, undefined);
+    });
+
+    test("documents a failed validation as it is sent", async () => {
+        const validation = { in: "body" };
+        const responses = errorResponses(errors, { validation });
+        const example = responses[422].content["application/problem+json"].examples;
+        const sent = renderError(
+            validationError([{ message: "Invalid value", path: ["name"] }], validation),
+        );
+
+        assert.deepEqual(example.VALIDATION_FAILED.value, JSON.parse(sent.body));
+        assert.deepEqual(Object.keys(errorResponses([], { validation: true })), ["422"]);
+        await validate(document("3.1.0", responses));
     });
 
     test("names the members of the problem document", () => {

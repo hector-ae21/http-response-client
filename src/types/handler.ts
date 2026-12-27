@@ -1,5 +1,9 @@
 import type { HttpError } from "../core/http-error.js";
 import type { HttpHeaders } from "./errors.js";
+import type { ErrorTranslator, Translation } from "./i18n.js";
+import type { Uninferred } from "./node.js";
+
+export type { ErrorTranslator, Translation, TranslationContext } from "./i18n.js";
 
 /** What is known about the request that failed. */
 export interface ErrorContext<Request = unknown> {
@@ -12,6 +16,8 @@ export interface FormatContext<Request = unknown> extends ErrorContext<Request> 
     expose: boolean;
     /** Value given by the requestId option, when it is valid. */
     requestId?: string;
+    /** Translated texts, when the translate option gave some. */
+    translation?: Translation;
 }
 
 /** Response body produced by a format function. */
@@ -53,6 +59,11 @@ export interface ErrorHandlerOptions<Request = unknown> {
     expose?: boolean | ((error: HttpError, original: unknown) => boolean);
     /** Mappers applied, in order, before the built-in conversion. */
     map?: ErrorMapper<Request> | readonly ErrorMapper<Request>[];
+    /**
+     * Translates the detail and title of the responses. When set, Accept-Language is added to
+     * the Vary header.
+     */
+    translate?: ErrorTranslator<Uninferred<Request>>;
     /** Called once for each error. The response does not wait for it. */
     onError?: (original: unknown, report: ErrorReport<Request>) => unknown;
     /**

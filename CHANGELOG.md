@@ -20,12 +20,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `http-response-client/lambda`: `withErrors` for API Gateway and load balancer events.
 - `http-response-client/openapi`: `problemSchema`, `errorResponses` and `components`.
 - `http-response-client/testing`: `assertProblem`.
+- The `translate`, `Vary` and validation behavior of the other adapters in the new ones, and a
+  `validation` option in `errorResponses`.
 - The `requestId` option, sent as the `requestId` member, given to `onError` and format
   functions, and read by the client into `remote.requestId`.
 
 ### Changed
 
 - `requestId` is a reserved problem member: `extensions.requestId` is no longer sent.
+
+## [2.4.0] - 2026-12-27
+
+### Added
+
+- `http-response-client/validation`: `validate` and `validateSync` for Standard Schema,
+  `validationError`, the `schemaErrors` mapper and the `validationIssues` reader, with the
+  `ValidationIssue` type.
+- `http-response-client/prisma`: the `prismaErrors` mapper for Prisma Client 6 and 7.
+- `http-response-client/i18n`: `translator`, and the `translate` option of every handler, which
+  sets `Content-Language` and adds `Accept-Language` to `Vary`.
+
+### Changed
+
+- The `Vary` header of an error is added to the one already set on the response, not written over it.
 
 ## [2.3.0] - 2026-12-27
 

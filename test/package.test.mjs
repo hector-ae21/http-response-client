@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const typeCases = readFileSync(new URL("types/catalog.mts", import.meta.url), "utf8");
+const validationCases = readFileSync(new URL("types/validation.mts", import.meta.url), "utf8");
+const arktypeCases = readFileSync(new URL("types/arktype.mts", import.meta.url), "utf8");
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const { devDependencies } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
@@ -91,6 +93,9 @@ const expected = {
     lambda: ["withErrors"],
     openapi: ["components", "errorResponses", "problemSchema"],
     testing: ["assertProblem"],
+    validation: ["schemaErrors", "validate", "validateSync", "validationError", "validationIssues"],
+    prisma: ["prismaErrors"],
+    i18n: ["translator"],
     default: ["createError", "errors", "isHttpError", "middlewares"],
     middlewares: ["errorCatcher"],
     errors: classNames,
@@ -127,6 +132,9 @@ console.log(JSON.stringify({
         lambda: names(adapters.lambda),
         openapi: names(adapters.openapi),
         testing: names(adapters.testing),
+        validation: names(adapters.validation),
+        prisma: names(adapters.prisma),
+        i18n: names(adapters.i18n),
         default: names(client),
         middlewares: names(client.middlewares),
         errors: names(client.errors),
@@ -150,6 +158,9 @@ const subpaths = [
     "lambda",
     "openapi",
     "testing",
+    "validation",
+    "prisma",
+    "i18n",
 ];
 
 const behaviour = {
@@ -294,6 +305,7 @@ before(() => {
         `npm install --no-audit --no-fund "./${tarball}" "typescript@${devDependencies.typescript}" ` +
             `"@types/express@${devDependencies["@types/express"]}" ` +
             ["@nestjs/common", "@nestjs/core", "rxjs", "reflect-metadata"]
+                .concat("zod", "valibot", "arktype")
                 .map((name) => `"${name}@${devDependencies[name]}"`)
                 .join(" "),
         directory,
@@ -402,7 +414,9 @@ for (const [moduleResolution, module] of [
 ]) {
     for (const libraries of ["true", "false"]) {
         test(`type-checks with ${moduleResolution} resolution and skipLibCheck ${libraries}`, () => {
-            const files = ["types.mts", "deep.mts", "catalog.mts"];
+            const files = ["types.mts", "deep.mts", "catalog.mts", "validation.mts", "arktype.mts"];
+            writeFileSync(join(directory, "validation.mts"), validationCases);
+            writeFileSync(join(directory, "arktype.mts"), arktypeCases);
             writeFileSync(join(directory, "types.mts"), typed);
             writeFileSync(join(directory, "catalog.mts"), typeCases);
             writeFileSync(join(directory, "deep.mts"), deepTyped);
@@ -437,6 +451,7 @@ for (const libraries of ["true", "false"]) {
         writeFileSync(join(directory, "node10.ts"), node10Typed);
         writeFileSync(join(directory, "node10-deep.ts"), deepTyped);
         writeFileSync(join(directory, "node10-catalog.ts"), typeCases);
+        writeFileSync(join(directory, "node10-validation.ts"), validationCases);
         node([
             join("node_modules", "typescript", "bin", "tsc"),
             "--noEmit",
@@ -453,6 +468,7 @@ for (const libraries of ["true", "false"]) {
             "node10.ts",
             "node10-deep.ts",
             "node10-catalog.ts",
+            "node10-validation.ts",
         ]);
     });
 }

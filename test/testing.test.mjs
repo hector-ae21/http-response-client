@@ -5,6 +5,7 @@ import { Conflict, NotFound, defineErrors, renderError } from "http-response-cli
 import { errorHandler } from "http-response-client/fastify";
 import { errorResponse } from "http-response-client/fetch";
 import { assertProblem } from "http-response-client/testing";
+import { validationError } from "http-response-client/validation";
 
 const errors = defineErrors({
     USER_NOT_FOUND: { status: 404, message: ({ id }) => `User ${id} does not exist` },
@@ -37,6 +38,19 @@ describe("assertProblem", () => {
         assert.ok(error instanceof NotFound);
         assert.deepEqual(error.params, { id: "42" });
         assert.equal(response.bodyUsed, false);
+    });
+
+    test("accepts the errors member", async () => {
+        const response = errorResponse(validationError([{ message: "no", path: ["name"] }]));
+
+        await assertProblem(response, {
+            status: 422,
+            errors: [{ detail: "no", pointer: "#/name" }],
+        });
+        await assert.rejects(
+            assertProblem(response, { errors: [] }),
+            failsWith(/errors: expected/),
+        );
     });
 
     test("describes every difference", async () => {

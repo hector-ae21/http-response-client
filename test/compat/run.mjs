@@ -17,6 +17,8 @@ const suites = {
     nest: ["nest.test.mjs", "contract/nest.test.mjs"],
     koa: ["koa.test.mjs", "contract/koa.test.mjs"],
     h3: ["h3.test.mjs", "contract/h3.test.mjs"],
+    prisma: ["compat/prisma.test.mjs"],
+    prismaPostgres: ["compat/prisma-postgres.test.mjs"],
 };
 
 const shared = ["support", "contract/cases.mjs", "contract/run.mjs"];

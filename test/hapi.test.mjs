@@ -69,6 +69,26 @@ describe("hapi 21", () => {
             },
             handler: () => "ok",
         });
+        server.route({
+            method: "GET",
+            path: "/listed",
+            options: {
+                validate: {
+                    query: async () => {
+                        throw Object.assign(new Error("term is required"), {
+                            details: Array.from({ length: 101 }, () => ({
+                                message: "bad term",
+                                path: ["a/b", 0],
+                            })),
+                        });
+                    },
+                    failAction: (_request, _toolkit, error) => {
+                        throw error;
+                    },
+                },
+            },
+            handler: () => "ok",
+        });
         await server.initialize();
     });
 
@@ -127,6 +147,20 @@ describe("hapi 21", () => {
 
         assert.equal(response.headers["x-earlier"], "yes");
         assert.equal(response.headers["access-control-allow-origin"], "https://example.com");
+    });
+
+    test("lists a validation error that failAction throws again", async () => {
+        const response = await get("/listed");
+        const document = JSON.parse(response.payload);
+
+        assert.equal(response.statusCode, 400);
+        assert.equal(document.detail, "term is required");
+        assert.equal(document.errors.length, 100);
+        assert.deepEqual(document.errors[0], {
+            detail: "bad term",
+            pointer: "#/a~1b/0",
+            in: "query",
+        });
     });
 
     test("writes every cookie", async () => {

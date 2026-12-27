@@ -15,6 +15,7 @@
         "src/lambda",
         "src/openapi",
         "src/sveltekit",
-        "src/testing"
+        "src/testing",
+        "src/validation"
     ]
 }

@@ -18,6 +18,7 @@ export interface FastifyReplyLike {
     code(status: number): unknown;
     header(name: string, value: unknown): unknown;
     removeHeader(name: string): unknown;
+    getHeader?(name: string): unknown;
     send(payload?: string): unknown;
 }
 

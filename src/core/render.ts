@@ -4,17 +4,21 @@ import type {
     ErrorFormat,
     ErrorHandlerOptions,
     RenderedError,
+    Translation,
 } from "../types/handler.js";
+import { createError } from "./create-error.js";
 import { definitions, unexpectedMessage, unexpectedName } from "./definitions.js";
-import { safeHeaders } from "./headers.js";
+import { mergeVary, safeHeaders } from "./headers.js";
 import { isErrorStatus, isHttpError, type HttpError } from "./http-error.js";
 import { toProblem } from "./problem.js";
+import { isRecord } from "./record.js";
 import { isRequestId } from "./request-id.js";
 import { InternalServerError } from "./server-errors.js";
 import { toHttpError } from "./to-http-error.js";
 
 const json = "application/json";
 const headerText = /^[\t\x20-\x7e]+$/;
+const languageTag = /^[a-z]{1,8}(-[a-z0-9]{1,8})*$/i;
 
 const muteRejection = (value: unknown): boolean => {
     const thenable = value as PromiseLike<unknown> | null | undefined;
@@ -113,22 +117,54 @@ const isExposed = <Request>(
     }
 };
 
+const translationOf = <Request>(
+    error: HttpError,
+    status: number,
+    expose: boolean,
+    context: ErrorContext<Request>,
+    translate: ErrorHandlerOptions<Request>["translate"],
+): Translation | undefined => {
+    if (!translate) return undefined;
+    try {
+        const shown = expose ? error : createError(status);
+        const result: unknown = translate(shown, { ...context, expose });
+        if (muteRejection(result) || !isRecord(result)) return undefined;
+        const { detail, title, language } = result;
+        if (typeof language !== "string" || !languageTag.test(language)) return undefined;
+        const translation: Translation = { language };
+        if (typeof detail === "string" && detail !== "") translation.detail = detail;
+        if (typeof title === "string" && title !== "") translation.title = title;
+        return (translation.detail ?? translation.title) ? translation : undefined;
+    } catch {
+        return undefined;
+    }
+};
+
 const write = <Request>(
     error: HttpError,
     expose: boolean,
     format: ErrorFormat<Request>,
     context: ErrorContext<Request>,
     requestId: string | undefined,
+    translate: ErrorHandlerOptions<Request>["translate"],
 ): Omit<RenderedError, "error"> => {
     const status = isErrorStatus(error.status) ? error.status : 500;
     const headers = safeHeaders(error.headers);
+    if (translate) headers.vary = mergeVary(headers.vary, "Accept-Language");
     if (status === 304) return { status, headers, body: null };
+    const translation = translationOf(error, status, expose, context, translate);
+    if (translation) headers["content-language"] = translation.language;
 
     let body: string | null;
     let contentType = json;
     if (typeof format === "function") {
         const formatted = synchronous(
-            format(error, { ...context, expose, ...(requestId && { requestId }) }),
+            format(error, {
+                ...context,
+                expose,
+                ...(requestId && { requestId }),
+                ...(translation && { translation }),
+            }),
         );
         const content = formatted.body;
         body =
@@ -142,16 +178,18 @@ const write = <Request>(
         }
     } else if (format === "classic") {
         const definition = definitions[status];
-        body = JSON.stringify(
-            expose
-                ? error.response
-                : {
-                      name: definition?.name ?? unexpectedName,
-                      message: definition?.message ?? unexpectedMessage,
-                  },
-        );
+        const shown = expose
+            ? error.response
+            : {
+                  name: definition?.name ?? unexpectedName,
+                  message: definition?.message ?? unexpectedMessage,
+              };
+        body = JSON.stringify({ ...shown, message: translation?.detail ?? shown.message });
     } else {
-        body = JSON.stringify({ ...toProblem(error, { expose }), requestId });
+        const problem = toProblem(error, { expose });
+        if (translation?.title !== undefined) problem.title = translation.title;
+        if (translation?.detail !== undefined) problem.detail = translation.detail;
+        body = JSON.stringify({ ...problem, requestId });
         contentType = "application/problem+json";
     }
 
@@ -180,11 +218,12 @@ export const renderWith = <Request = unknown>(
     let response: Omit<RenderedError, "error">;
     try {
         const expose = isExposed(error, value, options.expose);
-        response = write(error, expose, options.format ?? "problem", context, requestId);
+        const format = options.format ?? "problem";
+        response = write(error, expose, format, context, requestId, options.translate);
     } catch (failure) {
         error = new InternalServerError({ cause: failure });
         const fallback = options.format === "classic" ? "classic" : "problem";
-        response = write(error, false, fallback, context, requestId);
+        response = write(error, false, fallback, context, requestId, options.translate);
     }
     notify(value, error, options, context, requestId);
     return { ...response, error };

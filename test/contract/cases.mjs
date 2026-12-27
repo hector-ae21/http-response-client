@@ -10,6 +10,8 @@ import {
     defineErrors,
 } from "http-response-client";
 import { errorFromResponse } from "http-response-client/client";
+import { translator } from "http-response-client/i18n";
+import { validate } from "http-response-client/validation";
 
 export const marker = "s3cr3t-marker-9f2c";
 
@@ -19,7 +21,38 @@ const errors = defineErrors({
     USER_NOT_FOUND: { status: 404, message: ({ id }) => `User ${id} does not exist` },
 });
 
+const positive = {
+    "~standard": {
+        version: 1,
+        vendor: "contract",
+        validate: async (value) => ({
+            issues: [{ message: "must be positive", path: ["items", { key: value.key }] }],
+        }),
+    },
+};
+
+const translate = translator(
+    {
+        es: {
+            USER_NOT_FOUND: ({ id }) => `No existe el usuario ${id}`,
+            404: { title: "No encontrado" },
+            500: "Error del servidor",
+        },
+    },
+    { fallback: "en" },
+);
+
+const spanish = { "accept-language": "fr;q=0.9, es-MX;q=0.8, en;q=0.1" };
+
+const variesOn = (response, ...names) => {
+    const vary = String(response.headers.vary)
+        .split(",")
+        .map((name) => name.trim().toLowerCase());
+    for (const name of names) assert.ok(vary.includes(name.toLowerCase()), `vary ${vary}`);
+};
+
 export const optionSets = {
+    translated: { translate },
     default: {},
     classic: { format: "classic" },
     custom: {
@@ -284,6 +317,64 @@ export const cases = [
             throw new NotFound("missing");
         },
         check: (response) => problem(response, 404, { requestId: "request-1" }),
+    },
+    {
+        name: "lists the issues of a failed validation",
+        path: "/validation",
+        async: true,
+        run: () => validate(positive, { key: "a/b" }, { in: "body" }),
+        check: (response) =>
+            problem(response, 422, {
+                code: "VALIDATION_FAILED",
+                detail: "Validation failed",
+                errors: [{ detail: "must be positive", pointer: "#/items/a~1b", in: "body" }],
+            }),
+    },
+    {
+        name: "translates and keeps the Vary already set",
+        options: "translated",
+        path: "/translated",
+        headers: spanish,
+        prepare: { vary: "Origin" },
+        run: () => {
+            throw errors.USER_NOT_FOUND({ id: "42" });
+        },
+        check: (response, { prepares }) => {
+            problem(response, 404, {
+                title: "No encontrado",
+                detail: "No existe el usuario 42",
+                code: "USER_NOT_FOUND",
+            });
+            assert.equal(response.headers["content-language"], "es");
+            variesOn(response, "Accept-Language", ...(prepares ? ["Origin"] : []));
+        },
+    },
+    {
+        name: "translates a hidden error by its status",
+        options: "translated",
+        path: "/translated-hidden",
+        headers: spanish,
+        run: () => {
+            throw new InternalServerError(marker, { code: "USER_NOT_FOUND" });
+        },
+        check: (response) => {
+            problem(response, 500, { detail: "Error del servidor" });
+            assert.equal(response.headers["content-language"], "es");
+        },
+    },
+    {
+        name: "keeps the text when no language is accepted",
+        options: "translated",
+        path: "/untranslated",
+        headers: { "accept-language": "de" },
+        run: () => {
+            throw new NotFound("missing");
+        },
+        check: (response) => {
+            problem(response, 404, { title: "Not Found", detail: "missing" });
+            assert.equal(response.headers["content-language"], undefined);
+            variesOn(response, "Accept-Language");
+        },
     },
     {
         name: "applies the map option",

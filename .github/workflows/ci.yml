@@ -48,6 +48,12 @@ jobs:
             node: 22
           - target: nest11
             node: 22
+          - target: prisma6
+            node: 22
+          - target: prisma7
+            node: 22
+          - target: prisma7postgres
+            node: 22
           - target: ''
             node: 20
 

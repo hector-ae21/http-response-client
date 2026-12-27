@@ -11,7 +11,7 @@ export interface KoaRequestLike extends IncomingRequest {
 export interface KoaContextLike<Request = KoaRequestLike> {
     request: Request;
     method: string;
-    res: NodeResponse;
+    res: NodeResponse & { getHeader?(name: string): unknown };
     status: number;
     body?: unknown;
     headerSent: boolean;

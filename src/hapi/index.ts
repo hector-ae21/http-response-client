@@ -1,5 +1,10 @@
+import { BadRequest } from "../core/client-errors.js";
+import { mergeVary } from "../core/headers.js";
+import type { HttpError } from "../core/http-error.js";
+import { escapeSegment, toFragment } from "../core/pointer.js";
 import { isRecord } from "../core/record.js";
 import { renderWith } from "../core/render.js";
+import { maxIssues, validationIssue } from "../core/validation-issue.js";
 import type { ErrorHandlerOptions } from "../types/handler.js";
 import type {
     HapiErrorHandler,
@@ -27,6 +32,28 @@ interface Boom {
 
 const isBoom = (value: unknown): value is Boom =>
     value instanceof Error && (value as { isBoom?: unknown }).isBoom === true;
+
+const pointerOf = (path: unknown): string => {
+    const segments = Array.isArray(path) ? (path as PropertyKey[]) : [];
+    return toFragment(segments.map((segment) => `/${escapeSegment(segment)}`).join(""));
+};
+
+const fromValidation = (value: unknown): HttpError | undefined => {
+    if (!isRecord(value) || value.isBoom !== true || !Array.isArray(value.details)) {
+        return undefined;
+    }
+    const output = isRecord(value.output) ? value.output : {};
+    const payload = isRecord(output.payload) ? output.payload : {};
+    const validation = isRecord(payload.validation) ? payload.validation : undefined;
+    if (output.statusCode !== 400 || !validation) return undefined;
+    const location = typeof validation.source === "string" ? validation.source : undefined;
+    const errors = value.details
+        .filter(isRecord)
+        .slice(0, maxIssues)
+        .map(({ message, path }) => validationIssue(message, pointerOf(path), location));
+    const msg = typeof payload.message === "string" ? payload.message : undefined;
+    return new BadRequest({ msg, cause: value, extensions: { errors } });
+};
 
 const ownHeaders = (boom: Boom): [string, string | string[]][] => {
     const headers = isRecord(boom.output?.headers) ? boom.output.headers : {};
@@ -57,7 +84,8 @@ const write = (
  * Error handler for hapi 21, given to server.ext("onPreResponse"). It answers every Boom
  * response: the errors thrown by handlers, and the ones hapi makes for unknown routes, failed
  * validations and authentication. Other responses are left as they are, and the headers of the
- * Boom error are kept.
+ * Boom error are kept. A validation error that a failAction throws again is listed in the errors
+ * member.
  *
  * @param options - Handler options.
  * @returns The extension method.
@@ -70,9 +98,12 @@ export const errorHandler =
         const { response } = request as { response?: unknown };
         if (!isBoom(response)) return toolkit.continue;
         const inherited = Object.fromEntries(ownHeaders(response));
-        const { status, headers, body } = renderWith(response, options, { request });
+        const rendered = renderWith(response, options, { request }, fromValidation);
+        const { status, headers, body } = rendered;
         delete inherited["content-type"];
-        return write(toolkit, body, status, { ...inherited, ...headers });
+        const merged = { ...inherited, ...headers };
+        if (headers.vary !== undefined) merged.vary = mergeVary(inherited.vary, headers.vary);
+        return write(toolkit, body, status, merged);
     };
 
 /**

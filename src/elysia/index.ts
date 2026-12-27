@@ -1,9 +1,12 @@
 import { BadRequest, UnprocessableEntity } from "../core/client-errors.js";
 import { createError } from "../core/create-error.js";
+import { mergeVary } from "../core/headers.js";
 import type { HttpError } from "../core/http-error.js";
+import { escapeSegment, toFragment } from "../core/pointer.js";
 import { isRecord } from "../core/record.js";
 import { renderWith } from "../core/render.js";
 import { InternalServerError } from "../core/server-errors.js";
+import { maxIssues, validationIssue } from "../core/validation-issue.js";
 import { replacedHeaders, toHeaders } from "../fetch/response.js";
 import type { ElysiaContextLike, ElysiaErrorHandler } from "../types/elysia.js";
 import type { ErrorHandlerOptions } from "../types/handler.js";
@@ -14,14 +17,18 @@ export type { ElysiaContextLike, ElysiaErrorHandler } from "../types/elysia.js";
 const text = (value: unknown): string | undefined =>
     typeof value === "string" && value !== "" ? value : undefined;
 
-const escape = (segment: string): string => segment.replace(/~/g, "~0").replace(/\//g, "~1");
-
+/**
+ * Turns the path of a failure into a JSON Pointer. TypeBox gives a pointer already. Standard
+ * Schema paths arrive joined with dots, so a key with a dot is split, and a key named root
+ * cannot be told apart from the whole value.
+ */
 const toPointer = (value: unknown): string => {
     let path = text(value) ?? "";
     if (path !== "" && !path.startsWith("/")) {
-        path = path === "root" ? "" : `/${path.split(".").map(escape).join("/")}`;
+        const segments = path === "root" ? [] : path.split(".");
+        path = segments.map((segment) => `/${escapeSegment(segment)}`).join("");
     }
-    return `#${encodeURI(path).replace(/#/g, "%23")}`;
+    return toFragment(path);
 };
 
 const failures = (value: Record<string, unknown>): Record<string, unknown>[] => {
@@ -49,14 +56,13 @@ const fromValidation = (value: Record<string, unknown>): HttpError => {
     const location = text(value.type);
     const message = text(value.message);
     if (location === "response") return new InternalServerError({ msg: message, cause: value });
-    const errors = failures(value).map((failure) => {
-        const schema = isRecord(failure.schema) ? failure.schema : {};
-        return {
-            detail: text(schema.error) ?? text(failure.message),
-            pointer: toPointer(failure.path),
-            in: location,
-        };
-    });
+    const errors = failures(value)
+        .slice(0, maxIssues)
+        .map((failure) => {
+            const schema = isRecord(failure.schema) ? failure.schema : {};
+            const detail = text(schema.error) ?? failure.message;
+            return validationIssue(detail, toPointer(failure.path), location);
+        });
     return new UnprocessableEntity({ code: "VALIDATION", cause: value, extensions: { errors } });
 };
 
@@ -89,6 +95,11 @@ const fromElysiaError = (value: unknown): HttpError | undefined => {
     }
     return undefined;
 };
+
+const varyOf = (headers: Record<string, unknown>): unknown[] =>
+    Object.entries(headers)
+        .filter(([name]) => name.toLowerCase() === "vary")
+        .map(([, value]) => value);
 
 const replace = <Incoming>(
     set: ElysiaContextLike<Incoming>["set"],
@@ -123,10 +134,10 @@ export const errorHandler =
             return undefined;
         }
         const rendered = renderWith(error, options, { request }, fromElysiaError);
+        const { vary } = rendered.headers;
+        const headers = toHeaders(rendered);
+        if (vary !== undefined) headers.set("vary", mergeVary(...varyOf(set.headers), vary));
         replace(set, replacedHeaders(rendered));
         set.status = rendered.status;
-        return new Response(rendered.body, {
-            status: rendered.status,
-            headers: toHeaders(rendered),
-        });
+        return new Response(rendered.body, { status: rendered.status, headers });
     };

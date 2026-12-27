@@ -1,5 +1,5 @@
 import { NotFound } from "../core/client-errors.js";
-import { staleHeadersOf } from "../core/headers.js";
+import { mergeVary, staleHeadersOf } from "../core/headers.js";
 import { renderWith, reportError, resolveError } from "../core/render.js";
 import type { ErrorHandlerOptions, RenderedError } from "../types/handler.js";
 import type { KoaContextLike, KoaMiddleware, KoaRequestLike } from "../types/koa.js";
@@ -21,7 +21,12 @@ const write = <Request>(
     { status, headers, body }: RenderedError,
 ): void => {
     for (const name of [...staleHeadersOf(status), "content-type"]) context.remove(name);
-    for (const [name, value] of Object.entries(headers)) context.set(name, value);
+    for (const [name, value] of Object.entries(headers)) {
+        context.set(
+            name,
+            name === "vary" ? mergeVary(context.res.getHeader?.("vary"), value) : value,
+        );
+    }
     context.status = status;
     context.body = body ?? "";
     if (body === null) context.remove("content-type");

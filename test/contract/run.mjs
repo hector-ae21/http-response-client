@@ -34,7 +34,10 @@ export function contract(
             test(item.name, async () => {
                 const { port, reports } = applications.get(item.options ?? "default");
                 const count = reports.length;
-                const response = await send(port, item.path, { method: item.method });
+                const response = await send(port, item.path, {
+                    method: item.method,
+                    headers: item.headers,
+                });
 
                 for (const header of ownHeaders) delete response.headers[header];
                 item.check(response, { prepares, lengthOfHead });

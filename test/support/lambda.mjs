@@ -1,9 +1,17 @@
+const titled = (headers) =>
+    Object.fromEntries(
+        Object.entries(headers).map(([name, value]) => [
+            name.replace(/(^|-)\w/g, (start) => start.toUpperCase()),
+            value,
+        ]),
+    );
+
 export const events = {
     "API Gateway 1.0": (method, url, headers) => ({
         version: "1.0",
         httpMethod: method,
         path: url.pathname,
-        headers,
+        headers: titled(headers),
         multiValueHeaders: {},
         requestContext: { httpMethod: method },
     }),
@@ -19,10 +27,15 @@ export const events = {
         headers,
         requestContext: { elb: { targetGroupArn: "arn" } },
     }),
-    "a multi-value load balancer": (method, url) => ({
+    "a multi-value load balancer": (method, url, headers) => ({
         httpMethod: method,
         path: url.pathname,
-        multiValueHeaders: { host: [url.host] },
+        multiValueHeaders: Object.fromEntries(
+            Object.entries(titled({ host: url.host, ...headers })).map(([name, value]) => [
+                name,
+                [value],
+            ]),
+        ),
         requestContext: { elb: { targetGroupArn: "arn" } },
     }),
 };

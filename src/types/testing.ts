@@ -1,3 +1,5 @@
+import type { ValidationIssue } from "./validation.js";
+
 /** Members that a problem response is expected to have. */
 export interface ProblemExpectation {
     status?: number;
@@ -9,5 +11,6 @@ export interface ProblemExpectation {
     details?: unknown;
     params?: unknown;
     requestId?: string;
+    errors?: readonly ValidationIssue[];
     [member: string]: unknown;
 }

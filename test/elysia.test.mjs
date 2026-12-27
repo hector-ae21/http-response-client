@@ -79,6 +79,17 @@ describe("Elysia 1", () => {
         assert.ok(!body.includes("errors"));
     });
 
+    test("keeps the Vary of the context when translating", async () => {
+        const translated = new Elysia()
+            .onError(errorHandler({ translate: () => ({ detail: "No", language: "es" }) }))
+            .onRequest(({ set }) => {
+                set.headers.Vary = "Origin";
+            });
+        const response = await translated.handle(new Request("http://localhost/nothing"));
+
+        assert.equal(response.headers.get("vary"), "Origin, Accept-Language");
+    });
+
     test("answers a body that cannot be parsed", async () => {
         const { response, document } = await hit("/users", post("{bad"));
 

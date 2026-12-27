@@ -1,6 +1,6 @@
 import { createError } from "../core/create-error.js";
 import { NotFound } from "../core/client-errors.js";
-import { staleHeadersOf } from "../core/headers.js";
+import { mergeVary, staleHeadersOf } from "../core/headers.js";
 import { renderWith } from "../core/render.js";
 import type { HttpError } from "../core/http-error.js";
 import { toHeaders } from "../fetch/response.js";
@@ -57,7 +57,7 @@ const toResponse = (rendered: RenderedError, staged: Headers | undefined): Respo
     for (const name of [...staleHeadersOf(rendered.status), "content-type"]) headers.delete(name);
     for (const [name, value] of toHeaders(rendered)) {
         if (name === "set-cookie") headers.append(name, value);
-        else headers.set(name, value);
+        else headers.set(name, name === "vary" ? mergeVary(headers.get(name), value) : value);
     }
     return new Response(rendered.body, { status: rendered.status, headers });
 };

@@ -1,4 +1,4 @@
-import { staleHeadersOf } from "../core/headers.js";
+import { mergeVary, staleHeadersOf } from "../core/headers.js";
 import { renderWith, reportError, resolveError } from "../core/render.js";
 import type { ErrorConversion } from "../types/conversion.js";
 import type { FastifyReplyLike } from "../types/fastify.js";
@@ -33,6 +33,8 @@ export const sendReply = <Request>(
         reply.removeHeader(name);
         reply.raw.removeHeader(name);
     }
-    for (const [name, value] of Object.entries(headers)) reply.header(name, value);
+    for (const [name, value] of Object.entries(headers)) {
+        reply.header(name, name === "vary" ? mergeVary(reply.getHeader?.("vary"), value) : value);
+    }
     reply.send(body ?? undefined);
 };

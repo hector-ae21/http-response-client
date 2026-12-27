@@ -53,18 +53,24 @@ const createEntry = (code: string, given: ErrorDefinition, options: CatalogOptio
         guard !== undefined || (typeof message === "function" && message.length > 0);
 
     const factory = (...args: unknown[]): HttpError => {
-        const params = takesParams ? args[0] : undefined;
+        const first = takesParams ? args[0] : undefined;
+        const failure = isError(first) ? first : undefined;
+        const params = failure === undefined ? first : undefined;
         const given = (takesParams ? args[1] : args[0]) ?? {};
         const extra = (isError(given) ? { cause: given } : given) as CatalogErrorOptions;
         const init: HttpErrorInit = {
             title: definition.title,
             type: definition.type,
             ...extra,
+            ...(failure !== undefined && { cause: failure }),
             headers: { ...definition.headers, ...extra.headers },
             expose: extra.expose ?? true,
             code,
             params: params as HttpErrorInit["params"],
-            message: describe(message, params),
+            message:
+                failure !== undefined && typeof message === "function"
+                    ? undefined
+                    : describe(message, params),
         };
         return createError(status, init);
     };
@@ -89,7 +95,8 @@ const createEntry = (code: string, given: ErrorDefinition, options: CatalogOptio
  * Declares the errors of an application once, for the code that throws them and the code that
  * receives them. Each entry creates an instance of the class of its status, exposed whatever
  * that status is. The params are part of the response of an exposed error, so they are public.
- * A message function that throws gives the default message of the status.
+ * A message function that throws gives the default message of the status. An Error given where
+ * the params go becomes the cause: the error has no params, and a message function is not called.
  *
  * @param definitions - Definition of each code.
  * @param options - Options of the whole catalog.

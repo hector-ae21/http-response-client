@@ -12,9 +12,13 @@ const issueMembers = new Map([
     ["TraversalError", "arkErrors"],
 ]);
 
+/** The arkErrors of arktype 2 are the issues. The ones of arktype 3 are an object that lists them. */
+const listOf = (member: unknown): unknown =>
+    isRecord(member) && !isPlainObject(member) ? member.issues : member;
+
 /**
  * Mapper for the errors that validation libraries throw: ZodError of zod 3 and 4, ValiError of
- * valibot, TraversalError of arktype and SchemaError of Standard Schema utilities. A plain
+ * valibot, TraversalError of arktype 2 and 3 and SchemaError of Standard Schema utilities. A plain
  * object, such as parsed JSON, is not taken for one of them. It cannot
  * tell where the value came from: a schema that fails on data of the server also becomes a 4xx
  * response. Prefer validate for the data of a request.
@@ -27,7 +31,7 @@ export const schemaErrors =
     (value) => {
         if (!isRecord(value) || (!isError(value) && isPlainObject(value))) return undefined;
         const member = issueMembers.get(value.name as string);
-        const issues = member === undefined ? undefined : value[member];
+        const issues = member === undefined ? undefined : listOf(value[member]);
         if (!Array.isArray(issues) || !issues.every(isRecord)) return undefined;
         return buildValidationError(issues as unknown as StandardIssue[], options, value);
     };

@@ -4,6 +4,7 @@ import * as z from "zod";
 import * as z3 from "zod/v3";
 import * as v from "valibot";
 import { type } from "arktype";
+import { type as type2 } from "arktype2";
 import { isHttpError, renderError } from "http-response-client";
 import { errorFromResponse } from "http-response-client/client";
 import {
@@ -18,7 +19,8 @@ const libraries = {
     "zod 4": z.object({ age: z.number(), "a/b~c": z.array(z.string()) }),
     "zod 3": z3.z.object({ age: z3.z.number(), "a/b~c": z3.z.array(z3.z.string()) }),
     valibot: v.object({ age: v.number(), "a/b~c": v.array(v.string()) }),
-    arktype: type({ age: "number", "a/b~c": "string[]" }),
+    "arktype 3": type({ age: "number", "a/b~c": "string[]" }),
+    "arktype 2": type2({ age: "number", "a/b~c": "string[]" }),
 };
 
 const schemaOf = (validate) => ({ "~standard": { version: 1, vendor: "test", validate } });
@@ -137,7 +139,8 @@ describe("schemaErrors", () => {
         "zod 4": () => libraries["zod 4"].parse({}),
         "zod 3": () => libraries["zod 3"].parse({}),
         valibot: () => v.parse(libraries.valibot, {}),
-        arktype: () => libraries.arktype.assert({}),
+        "arktype 3": () => libraries["arktype 3"].assert({}),
+        "arktype 2": () => libraries["arktype 2"].assert({}),
     };
 
     for (const [name, run] of Object.entries(throwers)) {
@@ -162,6 +165,28 @@ describe("schemaErrors", () => {
         assert.equal(original instanceof Error, false);
         assert.equal(schemaErrors()(original).status, 422);
         assert.equal(schemaErrors()(parsed), undefined);
+    });
+
+    test("takes the list of arkErrors only from an instance of a class", () => {
+        const issues = [{ message: "bad", path: ["age"] }];
+        const traversal = (arkErrors) =>
+            Object.assign(new Error(), { name: "TraversalError", arkErrors });
+        class Listing {
+            issues = issues;
+        }
+
+        assert.equal(schemaErrors()(traversal(new Listing())).status, 422);
+        for (const value of [
+            traversal({ issues }),
+            { name: "TraversalError", arkErrors: new Listing() },
+            errorFromResponse({
+                status: 422,
+                headers: { "content-type": "application/problem+json" },
+                body: { status: 422, name: "TraversalError", arkErrors: { issues } },
+            }),
+        ]) {
+            assert.equal(schemaErrors()(value), undefined);
+        }
     });
 
     test("leaves other values", () => {

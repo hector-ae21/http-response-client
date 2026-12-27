@@ -115,8 +115,9 @@ export class NotFound extends errorClass(404) {}
 ## CI/CD Pipeline
 
 When a change to `src/`, `package.json` or `package-lock.json` reaches `main`, the
-publishing workflow runs the checks and, if the version is new, publishes it to npm and creates
-its git tag.
+publishing workflow runs the checks and, if the version is new, publishes it to npm, creates its
+git tag and creates its GitHub Release, with the section of that version in CHANGELOG.md as
+notes.
 
 **Note**: Run `npm run verify` locally before opening a pull request.
 
@@ -134,7 +135,7 @@ Releases are automated through GitHub Actions:
 2. Update the `CHANGELOG.md` with the new version
 3. Merge the pull request into `main`
 4. The CI/CD pipeline runs the checks and, if the version is new, publishes to npm and creates
-   the git tag
+   the git tag and the GitHub Release
 
 ## Questions?
 

@@ -75,6 +75,31 @@ describe("openapi", () => {
         assert.equal(example.value.params, undefined);
     });
 
+    test("uses the default message of the status when the message function fails", () => {
+        const broken = defineErrors({
+            BROKEN: { status: 404, message: ({ user }) => `User ${user.id} does not exist` },
+            NO_TEXT: { status: 404, message: ({ count }) => count },
+        });
+        const params = { BROKEN: {}, NO_TEXT: { count: 3 } };
+        const responses = errorResponses(broken, { params });
+        const found = responses[404].content["application/problem+json"].examples;
+
+        for (const code of ["BROKEN", "NO_TEXT"]) {
+            const sent = renderError(broken[code](params[code]));
+            assert.deepEqual(found[code].value, JSON.parse(sent.body));
+        }
+    });
+
+    test("gives no content to the response of a status without a body", async () => {
+        const cached = defineErrors({ CACHED: { status: 304, message: "Not modified" } });
+        const responses = errorResponses(cached);
+
+        assert.deepEqual(responses, { 304: { description: "Not Modified", content: {} } });
+        assert.equal(renderError(cached.CACHED()).body, null);
+        await validate(document("3.1.0", responses));
+        await validate(document("3.0.3", errorResponses(cached, { version: "3.0" })));
+    });
+
     test("documents a failed validation as it is sent", async () => {
         const validation = { in: "body" };
         const responses = errorResponses(errors, { validation });

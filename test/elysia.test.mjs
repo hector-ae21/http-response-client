@@ -72,6 +72,26 @@ describe("Elysia 1", () => {
         assert.equal(document().errors[0].pointer, "#/term");
     });
 
+    test("splits the dotted path of a Standard Schema failure into a pointer", async () => {
+        const failing = {
+            "~standard": {
+                version: 1,
+                vendor: "test",
+                validate: () => ({ issues: [{ message: "Bad", path: ["a", "b"] }] }),
+            },
+        };
+        const standard = new Elysia()
+            .onError(errorHandler())
+            .post("/standard", () => "ok", { body: failing });
+        const response = await standard.handle(
+            new Request("http://localhost/standard", post("{}")),
+        );
+        const body = await response.json();
+
+        assert.equal(response.status, 422);
+        assert.deepEqual(body.errors, [{ detail: "Bad", pointer: "#/a/b", in: "body" }]);
+    });
+
     test("hides a response that does not match its schema", async () => {
         const { response, body } = await hit("/response");
 

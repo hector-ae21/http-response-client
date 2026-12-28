@@ -1,7 +1,7 @@
 {
     "name": "http-response-client",
     "type": "module",
-    "version": "3.0.2",
+    "version": "3.0.3",
     "description": "HTTP errors for both sides of an API: typed error catalogs, RFC 9457 problem details handlers for Express, Fastify, NestJS, Hono, Koa, hapi and more, and a fetch or axios client",
     "main": "dist/esm/index.js",
     "types": "dist/esm/index.d.ts",

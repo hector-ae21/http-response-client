@@ -43,7 +43,9 @@ const buildError = (
 /**
  * Builds the error of a response that was already received, for axios and other clients. The
  * error is an instance of the class of the status, whatever the body says, and keeps the
- * response in its remote property.
+ * response in its remote property. A status above 599 is not valid, and RFC 9110 section 15
+ * has a client treat it as a server error: the error is a hidden HttpError with status 500,
+ * without the class of a status, and remote.status keeps the received value.
  *
  * @param response - Status, headers, body and address.
  * @param options - Client options.

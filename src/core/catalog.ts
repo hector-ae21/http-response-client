@@ -9,6 +9,7 @@ import type { ObjectParams } from "../types/object-params.js";
 import { createError } from "./create-error.js";
 import { isErrorStatus, isHttpError, type HttpError } from "./http-error.js";
 import { isError } from "./inspect.js";
+import { describeMessage } from "./message.js";
 import { isRecord } from "./record.js";
 
 const emptyParameters = /^[^(]*\(\s*(?:\/\*[\s\S]*?\*\/\s*)*\)/;
@@ -30,16 +31,6 @@ const check = (code: string, definition: ErrorDefinition): void => {
                 `The parameter of the message of ${code} cannot have a default value`,
             );
         }
-    }
-};
-
-const describe = (message: ErrorDefinition["message"], params: unknown): string | undefined => {
-    if (typeof message === "string") return message;
-    try {
-        const text: unknown = message(params as never);
-        return typeof text === "string" ? text : undefined;
-    } catch {
-        return undefined;
     }
 };
 
@@ -70,7 +61,7 @@ const createEntry = (code: string, given: ErrorDefinition, options: CatalogOptio
             message:
                 failure !== undefined && typeof message === "function"
                     ? undefined
-                    : describe(message, params),
+                    : describeMessage(message, params),
         };
         return createError(status, init);
     };

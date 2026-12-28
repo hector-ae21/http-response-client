@@ -664,6 +664,15 @@ test("sends a 304 without a body", () => {
     assert.deepEqual([result.status, result.headers, result.body], [304, { etag: '"1"' }, null]);
 });
 
+test("sends no body for a 304 in any format", () => {
+    const format = () => assert.fail("a 304 is not formatted");
+    for (const options of [{ format: "classic" }, { format }]) {
+        const result = renderError(createError(304), options);
+
+        assert.deepEqual([result.status, result.headers, result.body], [304, {}, null]);
+    }
+});
+
 test("renders with require too", () => {
     const required = createRequire(import.meta.url)("../dist/cjs/index.js");
     const result = required.renderError(new required.NotFound("missing"));

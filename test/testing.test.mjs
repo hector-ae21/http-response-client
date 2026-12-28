@@ -79,6 +79,13 @@ describe("assertProblem", () => {
         await assert.rejects(assertProblem({}, 404), failsWith(/Expected a response/));
     });
 
+    test("rejects a response whose body was already consumed", async () => {
+        const response = missing();
+        await response.text();
+
+        await assert.rejects(assertProblem(response, 404), /already consumed/);
+    });
+
     test("reads the response of inject", async () => {
         const app = fastify();
         app.setErrorHandler(errorHandler());

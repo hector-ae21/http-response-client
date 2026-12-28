@@ -1,4 +1,5 @@
-import { definitions, unexpectedMessage } from "../core/definitions.js";
+import { definitions, isBodiless, unexpectedMessage } from "../core/definitions.js";
+import { describeMessage } from "../core/message.js";
 import type {
     DocumentedErrors,
     ErrorResponsesOptions,
@@ -60,8 +61,9 @@ export const components = (options: OpenApiOptions = {}): OpenApiComponents => (
 /**
  * Builds the OpenAPI responses of the errors of a catalog: one response for each status, with
  * one example for each code. A message built from params uses the params given for its code,
- * and the default message of its status without them. The validation option adds the response
- * of a failed validation, under 422 or 400.
+ * and the default message of its status without them or when the function fails. The response
+ * of a status without a body, such as 304, has an empty content. The validation option adds the
+ * response of a failed validation, under 422 or 400.
  *
  * @param errors - A catalog, or a list of its entries.
  * @param options - OpenAPI version, use of components, params of the examples and validation.
@@ -76,8 +78,11 @@ export const errorResponses = (
     const add = (status: number, code: string, detail: string, value: Record<string, unknown>) => {
         const response = (responses[status] ??= {
             description: definitions[status]?.phrase ?? "Error",
-            content: { "application/problem+json": { schema, examples: {} } },
+            content: isBodiless(status)
+                ? ({} as OpenApiResponse["content"])
+                : { "application/problem+json": { schema, examples: {} } },
         });
+        if (isBodiless(status)) return;
         response.content["application/problem+json"].examples[code] = { summary: detail, value };
     };
     for (const { code, status, definition } of Object.values(errors)) {
@@ -85,10 +90,8 @@ export const errorResponses = (
         const fallback = known?.message ?? unexpectedMessage;
         const given = options.params?.[code];
         const { message } = definition;
-        let detail = typeof message === "string" ? message : fallback;
-        if (typeof message === "function" && given !== undefined) {
-            detail = message(given as never);
-        }
+        const usable = typeof message === "string" || given !== undefined;
+        const detail = (usable ? describeMessage(message, given) : undefined) ?? fallback;
         const title = definition.title ?? known?.phrase;
         add(status, code, detail, {
             type: definition.type ?? "about:blank",

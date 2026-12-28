@@ -33,6 +33,7 @@ export interface OpenApiExample {
 /** Response object of OpenAPI. */
 export interface OpenApiResponse {
     description: string;
+    /** Empty for a status without a body. */
     content: {
         "application/problem+json": {
             schema: JsonSchema;

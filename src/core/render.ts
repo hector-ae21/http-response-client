@@ -7,7 +7,7 @@ import type {
     Translation,
 } from "../types/handler.js";
 import { createError } from "./create-error.js";
-import { definitions, unexpectedMessage, unexpectedName } from "./definitions.js";
+import { definitions, isBodiless, unexpectedMessage, unexpectedName } from "./definitions.js";
 import { mergeVary, safeHeaders } from "./headers.js";
 import { isErrorStatus, isHttpError, type HttpError } from "./http-error.js";
 import { toProblem } from "./problem.js";
@@ -151,7 +151,7 @@ const write = <Request>(
     const status = isErrorStatus(error.status) ? error.status : 500;
     const headers = safeHeaders(error.headers);
     if (translate) headers.vary = mergeVary(headers.vary, "Accept-Language");
-    if (status === 304) return { status, headers, body: null };
+    if (isBodiless(status)) return { status, headers, body: null };
     const translation = translationOf(error, status, expose, context, translate);
     if (translation) headers["content-language"] = translation.language;
 

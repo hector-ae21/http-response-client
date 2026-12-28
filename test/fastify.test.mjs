@@ -44,6 +44,9 @@ async function application(reports) {
             validationContext: "body",
         });
     });
+    app.get("/syntax", () => {
+        throw Object.assign(new SyntaxError("Unexpected token"), { statusCode: 400 });
+    });
     app.get("/trailer", (_request, reply) => {
         reply.header("trailer", "x-checksum");
         reply.raw.statusMessage = "bad\r\nmessage";
@@ -101,6 +104,13 @@ describe(`Fastify ${version}`, () => {
 
         assert.equal(response.status, 404);
         assert.equal(JSON.parse(response.body).detail, "trailer");
+    });
+
+    test("answers 400 to a syntax error that carries that status", async () => {
+        const response = await request("/syntax");
+
+        assert.equal(response.status, 400);
+        assert.equal(JSON.parse(response.body).detail, "Unexpected token");
     });
 
     test("writes JSON Pointers", async () => {

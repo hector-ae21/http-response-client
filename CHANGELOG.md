@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.3] - 2026-12-28
+
+### Fixed
+
+- `errorResponses` of `/openapi` no longer documents a body for the response of a 304.
+- A message function of a catalog that fails, or gives no text, no longer makes `errorResponses`
+  fail: the example has the default message of the status.
+- The README says which errors with a status from 500 send their message.
+
 ## [3.0.2] - 2026-12-27
 
 ### Fixed

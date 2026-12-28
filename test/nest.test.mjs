@@ -194,6 +194,19 @@ describe(`Nest ${version} outside HTTP`, () => {
         assert.deepEqual(sent, [...Array(6).fill(generic), { reason: "full" }]);
     });
 
+    test("sends nothing of a WsException whose error cannot be read", () => {
+        const sent = [];
+        const client = { emit: (_event, payload) => sent.push(payload) };
+        const exception = new websockets.WsException("bad");
+        exception.getError = () => {
+            throw new Error(marker);
+        };
+
+        filter.catch(exception, host("ws", client));
+
+        assert.deepEqual(sent, [{ status: "error", message: "Internal server error" }]);
+    });
+
     test("sends the error of a gateway as Nest does", async () => {
         const sent = [];
         const client = { emit: (event, payload) => sent.push([event, payload]) };

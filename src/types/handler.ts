@@ -67,7 +67,11 @@ export interface ErrorHandlerOptions<Request = unknown> {
      * the Vary header.
      */
     translate?: ErrorTranslator<Uninferred<Request>>;
-    /** Called once for each error. The response does not wait for it. */
+    /**
+     * Called once for each error. The response does not wait for it. The original value is passed
+     * as it was thrown, and can hold personal data or credentials, such as those in the remote
+     * property of an error of another service: the application removes them before logging.
+     */
     onError?: (original: unknown, report: ErrorReport<Request>) => unknown;
     /**
      * Identifier of the request, sent as the requestId member of the problem document. Up to 200

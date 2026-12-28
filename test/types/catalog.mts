@@ -14,6 +14,7 @@ import {
     forward as clientForward,
     parseError,
 } from "http-response-client/client";
+import { translator } from "http-response-client/i18n";
 
 interface Credit {
     balance: number;
@@ -67,6 +68,9 @@ export const named = (error: CatalogError<typeof errors, "USER_NOT_FOUND">): str
 export const any = (error: CatalogError<typeof errors>): number => error.status;
 export const catalog: ErrorCatalog = errors;
 export const entries: string[] = Object.values(errors).map((entry) => entry.code);
+export const translate = translator<typeof errors>({
+    es: { VALIDATION: "Datos no válidos", VALIDATION_FAILED: "Datos no válidos" },
+});
 
 export const forwarded: HttpError = forward(new NotFound(), {
     only: [errors.USER_NOT_FOUND, errors.OUT_OF_CREDIT, "CODE", 404],

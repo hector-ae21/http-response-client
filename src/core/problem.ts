@@ -1,18 +1,7 @@
 import type { ProblemDocument } from "../types/errors.js";
 import { definitions, unexpectedMessage } from "./definitions.js";
 import type { HttpError } from "./http-error.js";
-
-const reserved = new Set([
-    "type",
-    "title",
-    "status",
-    "detail",
-    "instance",
-    "code",
-    "details",
-    "params",
-    "requestId",
-]);
+import { reservedMembers } from "./reserved-members.js";
 
 const isSerializable = (value: unknown): boolean => {
     try {
@@ -24,7 +13,7 @@ const isSerializable = (value: unknown): boolean => {
 
 const extensionMembers = (extensions: Record<string, unknown> | undefined): [string, unknown][] => {
     try {
-        return Object.entries(extensions ?? {}).filter(([name]) => !reserved.has(name));
+        return Object.entries(extensions ?? {}).filter(([name]) => !reservedMembers.has(name));
     } catch {
         return [];
     }

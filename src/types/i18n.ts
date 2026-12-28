@@ -31,9 +31,13 @@ type Text<Params> = string | ((params: Params) => string);
 export type TranslationEntry<Params = never> =
     Text<Params> | { title?: string; detail?: Text<Params> };
 
-/** Codes of the errors that the library creates. */
+/**
+ * Codes of the errors that the library creates. A failed validation has the code
+ * VALIDATION_FAILED, or VALIDATION when the Elysia adapter converts it.
+ */
 export type LibraryErrorCode =
     | "VALIDATION_FAILED"
+    | "VALIDATION"
     | "RECORD_NOT_FOUND"
     | "UNIQUE_CONSTRAINT"
     | "FOREIGN_KEY_CONSTRAINT"

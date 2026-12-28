@@ -71,6 +71,22 @@ describe("assertProblem", () => {
         );
     });
 
+    test("rejects params that the entry does not recognize, naming its code", async () => {
+        const { LOW_CREDIT } = defineErrors({
+            LOW_CREDIT: {
+                status: 402,
+                message: "Low credit",
+                params: (value) => typeof value.balance === "number",
+            },
+        });
+        const response = errorResponse(LOW_CREDIT({ balance: "none" }));
+
+        await assert.rejects(
+            assertProblem(response, LOW_CREDIT),
+            failsWith(/The params do not match LOW_CREDIT: received 402/),
+        );
+    });
+
     test("rejects a response that is not a problem document", async () => {
         await assert.rejects(
             assertProblem(new Response("<h1>no</h1>", { status: 404 }), 404),

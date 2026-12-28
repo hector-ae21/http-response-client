@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0] - 2026-12-28
+
+### Added
+
+- `LibraryErrorCode` has `VALIDATION`, the code of a failed validation of Elysia, so that the
+  texts typed with a catalog can translate it. The codes that are sent do not change.
+- An example of an `onError` that leaves out the headers and body of another service:
+  `examples/logging/redact.mjs`.
+
+### Changed
+
+- The documentation of `onError` and `remote` says that the application removes personal data and
+  credentials before logging.
+
 ## [3.0.3] - 2026-12-28
 
 ### Fixed

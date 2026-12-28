@@ -44,6 +44,8 @@ npm run test:compat -- nest10
 The command builds the package, installs it with each set of versions in a temporary directory, runs
 the same tests against it and removes the directory.
 
+`node scripts/benchmark.mjs`, after a build, measures the time to render an error and to read it.
+
 `test/contract/` holds the cases that every adapter must answer in the same way.
 
 ### Project Structure
@@ -71,7 +73,7 @@ http-response-client/
 │   ├── prisma/              # Errors of Prisma Client
 │   ├── validation/          # Standard Schema validation
 │   └── types/               # Shared types
-├── examples/                # One runnable server for each framework
+├── examples/                # One runnable server for each framework, and a logging script
 ├── test/
 └── dist/                    # ES modules in esm/, CommonJS in cjs/ (generated)
 ```

@@ -1,6 +1,10 @@
 import type { CatalogEntry } from "./catalog.js";
 
-/** What another service answered, kept by the errors read from a response. */
+/**
+ * What another service answered, kept by the errors read from a response. Its address, headers
+ * and body are kept as received and can hold personal data or credentials: the application
+ * removes them before logging.
+ */
 export interface RemoteResponse {
     readonly status: number;
     readonly url?: string;

@@ -121,6 +121,9 @@ runnable examples in [`examples/`](https://github.com/hector-ae21/http-response-
 - Stacks and causes are never sent. An `Error` given where the options go becomes the `cause`.
 - The error of another service is answered as a hidden 502, unless you `forward` it.
 - What a server sends is not trusted by the client: check `params` with a guard.
+- `onError` receives the thrown value as it is. It and its `remote` property can hold personal data
+  or credentials, and removing them before logging is up to your application: see the
+  [example](https://github.com/hector-ae21/http-response-client/blob/main/examples/logging/redact.mjs).
 
 ## Features
 

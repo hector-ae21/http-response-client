@@ -121,9 +121,9 @@ const replace = <Incoming>(
 
 /**
  * Error hook for Elysia 1, given to onError before the routes. The errors of Elysia keep their
- * status: a failed validation is a 422 listed in the errors member, and a response that does not
- * match its schema is a hidden 500. A thrown Response, and a thrown status below 300, are left
- * to Elysia.
+ * status: a failed validation is a 422 with the code VALIDATION, listed in the errors member, and
+ * a response that does not match its schema is a hidden 500. A thrown Response, and a thrown
+ * status below 300, are left to Elysia.
  *
  * @param options - Handler options.
  * @returns The error hook.

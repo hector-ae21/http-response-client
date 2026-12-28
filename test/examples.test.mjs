@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { GET } from "../examples/next/route.js";
 import { GET as svelteKitGet } from "../examples/sveltekit/+server.js";
 import { handler } from "../examples/lambda/handler.mjs";
@@ -77,6 +78,18 @@ test("runs the Lambda example", async () => {
 
     assert.equal(result.statusCode, 404);
     assert.deepEqual(JSON.parse(result.body), expected);
+});
+
+test("runs the logging example, which leaves out what the other service sent", async () => {
+    const file = fileURLToPath(new URL("../examples/logging/redact.mjs", import.meta.url));
+    const { stdout } = await promisify(execFile)(process.execPath, [file]);
+
+    assert.deepEqual(JSON.parse(stdout), {
+        requestId: "req-7f3a",
+        status: 502,
+        thrown: "Unauthorized",
+        upstream: { status: 401 },
+    });
 });
 
 test("runs the validation example", { timeout: serverTimeout }, async ({ signal }) => {

@@ -1,17 +1,7 @@
 import { isRecord } from "../core/record.js";
+import { reservedMembers } from "../core/reserved-members.js";
 import type { HttpErrorInit } from "../types/errors.js";
 
-const members = new Set([
-    "type",
-    "title",
-    "status",
-    "detail",
-    "instance",
-    "code",
-    "details",
-    "params",
-    "requestId",
-]);
 const unsafe = new Set(["__proto__", "constructor", "prototype"]);
 const maxDepth = 64;
 
@@ -32,7 +22,7 @@ const clean = (value: unknown, depth = 0): unknown => {
 const fromProblem = (body: Record<string, unknown>): HttpErrorInit => {
     const { type, params } = body;
     const extensions = Object.entries(body).filter(
-        ([name]) => !members.has(name) && !unsafe.has(name),
+        ([name]) => !reservedMembers.has(name) && !unsafe.has(name),
     );
     return {
         message: text(body.detail),

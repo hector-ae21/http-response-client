@@ -112,8 +112,10 @@ runnable examples in [`examples/`](https://github.com/hector-ae21/http-response-
 ## Safety rules
 
 - Statuses below 500 send their message, `details`, `params` and `extensions`.
-- Statuses from 500 send the default message of the status only, except the errors of a catalog,
-  which are always exposed. Anything that is not an HTTP error is a hidden 500.
+- Statuses from 500 send the default message of the status only, unless the error is exposed on
+  purpose: the errors of a catalog are exposed unless created with `expose: false`, and the
+  `expose` option of an error or of the handler overrides the rule. Anything that is not an HTTP
+  error is a hidden 500.
 - **The `params` of a catalog are public**, and `code`, `type`, `title`, `instance` and `headers`
   are sent even when an error is hidden. Put no private data in them.
 - Stacks and causes are never sent. An `Error` given where the options go becomes the `cause`.

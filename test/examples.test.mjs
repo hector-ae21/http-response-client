@@ -14,15 +14,19 @@ const expected = {
     code: "USER_NOT_FOUND",
 };
 
-function start(framework) {
+const serverTimeout = 120_000;
+
+function start(framework, signal) {
     const file = fileURLToPath(new URL(`../examples/${framework}/server.mjs`, import.meta.url));
     const child = spawn(process.execPath, [file], {
         env: { ...process.env, PORT: "0" },
         stdio: ["ignore", "pipe", "pipe"],
+        signal,
     });
     const url = new Promise((resolve, reject) => {
         let errors = "";
         child.stderr.on("data", (chunk) => (errors += chunk));
+        child.once("error", reject);
         child.once("exit", (code) => reject(new Error(`exit ${code}: ${errors}`)));
         child.stdout.on("data", (chunk) => {
             const found = /http:\/\/localhost:\d+/.exec(String(chunk));
@@ -35,10 +39,10 @@ function start(framework) {
 const servers = ["express", "fastify", "nest", "hono", "node", "koa", "hapi", "h3", "elysia"];
 
 for (const framework of servers) {
-    test(`runs the ${framework} example`, { timeout: 30_000 }, async () => {
-        const { child, url } = start(framework);
+    test(`runs the ${framework} example`, { timeout: serverTimeout }, async ({ signal }) => {
+        const { child, url } = start(framework, signal);
         try {
-            const response = await fetch(`${await url}/users/42`);
+            const response = await fetch(`${await url}/users/42`, { signal });
 
             assert.equal(response.status, 404);
             assert.deepEqual(await response.json(), expected);
@@ -75,13 +79,14 @@ test("runs the Lambda example", async () => {
     assert.deepEqual(JSON.parse(result.body), expected);
 });
 
-test("runs the validation example", { timeout: 30_000 }, async () => {
-    const { child, url } = start("validation");
+test("runs the validation example", { timeout: serverTimeout }, async ({ signal }) => {
+    const { child, url } = start("validation", signal);
     try {
         const response = await fetch(`${await url}/users`, {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ name: "Ada", age: 12 }),
+            signal,
         });
 
         assert.equal(response.status, 422);

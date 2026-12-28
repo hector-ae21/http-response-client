@@ -161,6 +161,20 @@ test("recognises an error by code, status and params", () => {
     assert.equal(errors.GUARDED.is(createError(409, { code: "GUARDED" })), false);
 });
 
+test("does not recognise an error when the params guard fails", () => {
+    const strict = defineErrors({
+        STRICT: {
+            status: 409,
+            message: "Strict",
+            params: () => {
+                throw new Error("no");
+            },
+        },
+    });
+
+    assert.equal(strict.STRICT.is(createError(409, { code: "STRICT", params: {} })), false);
+});
+
 test("recognises the errors of another copy of the package", () => {
     const other = createRequire(import.meta.url)("../dist/cjs/index.js").defineErrors({
         USER_NOT_FOUND: { status: 404, message: ({ id }) => id },

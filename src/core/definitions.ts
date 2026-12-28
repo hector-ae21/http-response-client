@@ -6,6 +6,15 @@ export const unexpectedMessage = "An unexpected error occurred";
 /** Name of an error that has no other one. */
 export const unexpectedName = "HttpError";
 
+/**
+ * Tells whether the response of a status code has no body: any 1xx, 204, 205 and 304.
+ *
+ * @param status - Status code of the response.
+ * @returns True when no body is sent with it.
+ */
+export const isBodiless = (status: number): boolean =>
+    (status >= 100 && status < 200) || status === 204 || status === 205 || status === 304;
+
 /** Definition of each known status code. */
 export const definitions: Readonly<Record<number, HttpErrorDefinition | undefined>> = {
     300: {

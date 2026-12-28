@@ -1,7 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
-import { NotFound, ServiceUnavailable, createError, toProblem } from "../dist/esm/index.js";
+import {
+    HttpError,
+    NotFound,
+    ServiceUnavailable,
+    createError,
+    toProblem,
+} from "../dist/esm/index.js";
 import { ensureOk, errorFromResponse, parseError } from "../dist/esm/client/index.js";
 
 const marker = "s3cr3t-marker-9f2c";
@@ -237,6 +243,32 @@ test("reads Node streams and characters split between chunks", async () => {
     const body = Readable.from([bytes.subarray(0, cut), bytes.subarray(cut)]);
 
     assert.equal((await parseError({ status: 404, body })).message, "caf\u00e9");
+});
+
+test("treats a status above 599 as a server error", async () => {
+    for (const status of [600, 999]) {
+        for (const error of [
+            errorFromResponse({ status }),
+            await parseError({ status, text: async () => "" }),
+        ]) {
+            assert.equal(error.constructor, HttpError);
+            assert.deepEqual([error.status, error.remote.status], [500, status]);
+            assert.equal(error.expose, false);
+        }
+        await assert.rejects(ensureOk({ status }), { status: 500 });
+    }
+});
+
+test("keeps the headers read before one that cannot be", () => {
+    const headers = {
+        forEach(add) {
+            add("1", "retry-after");
+            throw new Error("no");
+        },
+    };
+    const error = errorFromResponse({ status: 503, headers });
+
+    assert.deepEqual(error.remote.headers, { "retry-after": "1" });
 });
 
 test("creates an HttpError for a status without a class", () => {

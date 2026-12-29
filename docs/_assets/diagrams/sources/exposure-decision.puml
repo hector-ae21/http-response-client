@@ -1,0 +1,33 @@
+@startuml exposure-decision
+!include _theme.iuml
+!pragma useVerticalIf on
+
+start
+:A value is thrown;
+if (Does map\ngive an error?) then (yes)
+  :Take that error;
+(no) elseif (Is it an\nHttpError?) then (yes)
+  :Keep it;
+(no) elseif (Does the adapter\nknow it?) then (yes)
+  :Convert it;
+(no) elseif (Is it of http-errors,\nBoom or an older copy?) then (yes)
+  :Convert it with\nits status;
+else (no)
+  :New 500, hidden,\nwith the value as cause;
+endif
+if (Does it come from\nanother service?) then (yes)
+  :New 502, hidden,\nwith it as cause;
+else (no)
+endif
+if (Is the expose option\nof the handler set?) then (yes)
+  :The option decides;
+else (no)
+  :The expose property\nof the error decides;
+endif
+if (Exposed?) then (yes)
+  :Send message, details,\nparams and extensions;
+else (no)
+  :Send the default\nmessage of the status;
+endif
+stop
+@enduml

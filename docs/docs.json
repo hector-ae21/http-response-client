@@ -1,0 +1,233 @@
+{
+  "slug": "http-response-client",
+  "title": "http-response-client",
+  "summary": {
+    "en": "Typed, safe HTTP errors for any Node.js framework",
+    "es": "Errores HTTP tipados y seguros para cualquier framework de Node.js"
+  },
+  "package": "http-response-client",
+  "brand": {
+    "mark": "brand/http-response-client-mark.png"
+  },
+  "theme": {
+    "light": {
+      "accent": "#0a6280",
+      "accentSoft": "#def1f1",
+      "highlight": "#a6410c",
+      "warm": "#ffb347"
+    },
+    "dark": {
+      "accent": "#5fd4cf",
+      "accentSoft": "#113a41",
+      "highlight": "#ffa968",
+      "warm": "#ffb347"
+    },
+    "gradient": [
+      "#0ea5a0",
+      "#0b6e8f",
+      "#f0703c"
+    ]
+  },
+  "nav": [
+    {
+      "label": {
+        "en": "Home",
+        "es": "Inicio"
+      },
+      "icon": "house",
+      "page": "index",
+      "items": []
+    },
+    {
+      "label": {
+        "en": "Get started",
+        "es": "Primeros pasos"
+      },
+      "icon": "rocket",
+      "page": "getting-started/index",
+      "items": [
+        "getting-started/install",
+        "getting-started/first-error",
+        "getting-started/first-client"
+      ]
+    },
+    {
+      "label": {
+        "en": "Guides",
+        "es": "Guías"
+      },
+      "icon": "compass",
+      "page": "guides/index",
+      "items": [
+        "guides/error-catalog",
+        "guides/validation",
+        "guides/databases",
+        "guides/translations",
+        "guides/forwarding",
+        "guides/logging",
+        "guides/formats",
+        "guides/openapi",
+        "guides/testing",
+        "guides/troubleshooting"
+      ]
+    },
+    {
+      "label": {
+        "en": "Frameworks",
+        "es": "Frameworks"
+      },
+      "icon": "puzzle",
+      "page": "frameworks/index",
+      "items": [
+        "frameworks/express",
+        "frameworks/fastify",
+        "frameworks/nestjs",
+        "frameworks/hono",
+        "frameworks/nextjs-and-fetch",
+        "frameworks/node-http",
+        "frameworks/koa",
+        "frameworks/hapi",
+        "frameworks/h3",
+        "frameworks/elysia",
+        "frameworks/sveltekit",
+        "frameworks/aws-lambda"
+      ]
+    },
+    {
+      "label": {
+        "en": "Reference",
+        "es": "Referencia"
+      },
+      "icon": "book-open",
+      "page": "reference/index",
+      "items": [
+        "reference/errors",
+        "reference/options",
+        "reference/problem-document",
+        "reference/create-and-convert",
+        "reference/client",
+        "reference/exposing-rules",
+        "reference/entry-points"
+      ]
+    },
+    {
+      "label": {
+        "en": "Examples",
+        "es": "Ejemplos"
+      },
+      "icon": "flask-conical",
+      "page": "examples/index",
+      "items": [
+        "examples/shared-catalog",
+        "examples/gateway",
+        "examples/validation-openapi"
+      ]
+    },
+    {
+      "label": {
+        "en": "Architecture",
+        "es": "Arquitectura"
+      },
+      "icon": "network",
+      "page": "architecture/index",
+      "items": [
+        {
+          "label": {
+            "en": "Requirements",
+            "es": "Requisitos"
+          },
+          "page": "architecture/requirements/index",
+          "items": [
+            "architecture/requirements/vision",
+            "architecture/requirements/glossary",
+            "architecture/requirements/actors-and-use-cases",
+            {
+              "label": {
+                "en": "Use-case specifications",
+                "es": "Especificaciones de casos de uso"
+              },
+              "page": "architecture/requirements/use-cases/index",
+              "items": [
+                "architecture/requirements/use-cases/declare-error-catalog",
+                "architecture/requirements/use-cases/throw-error",
+                "architecture/requirements/use-cases/answer-error",
+                "architecture/requirements/use-cases/map-library-error",
+                "architecture/requirements/use-cases/translate-error",
+                "architecture/requirements/use-cases/validate-request",
+                "architecture/requirements/use-cases/forward-error",
+                "architecture/requirements/use-cases/recover-error",
+                "architecture/requirements/use-cases/describe-error-responses",
+                "architecture/requirements/use-cases/test-error-response"
+              ]
+            },
+            "architecture/requirements/supplementary-specification"
+          ]
+        },
+        {
+          "label": {
+            "en": "Software structure",
+            "es": "Estructura del software"
+          },
+          "items": [
+            "architecture/software/components",
+            "architecture/software/domain-model",
+            "architecture/software/use-case-realizations"
+          ]
+        },
+        {
+          "label": {
+            "en": "Behavior",
+            "es": "Comportamiento"
+          },
+          "items": [
+            "architecture/behavior/life-of-an-error",
+            "architecture/behavior/recovery-on-the-client"
+          ]
+        },
+        {
+          "label": {
+            "en": "Trust and delivery",
+            "es": "Confianza y entrega"
+          },
+          "items": [
+            "architecture/trust/trust-and-data-flow",
+            "architecture/delivery/package-and-release"
+          ]
+        },
+        {
+          "label": {
+            "en": "Decisions and verification",
+            "es": "Decisiones y verificación"
+          },
+          "page": "architecture/decisions/index",
+          "items": [
+            "architecture/verification/traceability-matrix",
+            "architecture/verification/verification-and-limits"
+          ]
+        }
+      ]
+    },
+    {
+      "label": {
+        "en": "Security",
+        "es": "Seguridad"
+      },
+      "icon": "shield-check",
+      "page": "security/index",
+      "items": []
+    },
+    {
+      "label": {
+        "en": "Releases",
+        "es": "Versiones"
+      },
+      "icon": "tag",
+      "page": "releases/index",
+      "items": [
+        "releases/upgrading",
+        "releases/compatibility"
+      ]
+    }
+  ],
+  "redirects": {}
+}

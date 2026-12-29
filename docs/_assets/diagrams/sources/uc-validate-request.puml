@@ -1,0 +1,35 @@
+@startuml uc-validate-request
+!include _theme.iuml
+skinparam ArrowThickness 1
+skinparam linetype polyline
+hide empty description
+skinparam nodesep 60
+skinparam ranksep 45
+top to bottom direction
+
+state "UC-006 validateRequest()" as validateRequest {
+  state "API developer's turn" as ApiDeveloperTurn
+  state "Schema run" as SchemaRun
+  state outcome <<choice>>
+  state amount <<choice>>
+  state "Problems listed" as ProblemsListed
+  state "List cut" as ListCut
+  state "Typed value" as TypedValue
+  state "Usage failure" as UsageFailure
+
+  [*] -down[bold]-> ApiDeveloperTurn
+  ApiDeveloperTurn -down[bold]-> SchemaRun : give schema and data
+  SchemaRun -down[bold]-> outcome : result
+  outcome -down[bold]-> TypedValue : [valid]
+  TypedValue -down[bold]-> [*]
+  outcome -right[#FF9C5B,dashed]-> amount : [problems] A1
+  amount -down[#FF9C5B,dashed]-> ProblemsListed : [within the maximum] A1
+  amount -right-> ListCut : [too many] A3
+  ListCut -down-> ProblemsListed
+  ProblemsListed -down[#FF9C5B,dashed]-> [*] : 422 or 400 A1
+  ApiDeveloperTurn -right-> amount : problems found by hand A5
+  outcome -left[#FF9C5B,dashed]-> UsageFailure : [asynchronous schema] A2\n[schema fails] A4
+  UsageFailure -down[#FF9C5B,dashed]-> [*] : failure thrown A2, A4
+}
+
+@enduml

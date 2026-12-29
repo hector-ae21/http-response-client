@@ -1,0 +1,32 @@
+@startuml components-es
+!include _theme.iuml
+top to bottom direction
+
+package "Adaptadores" as Adapters {
+  component "nest" as Nest
+  component "fastify" as Fastify
+  component "express" as Express
+  component "h3" as H3
+  component "hono, elysia,\nsveltekit" as Web
+  component "koa, hapi,\nlambda" as Direct
+  component "node" as Node
+  component "fetch" as Fetch
+}
+package "Cliente y herramientas" as Tools {
+  component "testing" as Testing
+  component "client" as ClientSide
+  component "validation, prisma,\ni18n, openapi" as Optional
+}
+component "core\nerrores, conversión, respuesta" as Core
+
+Nest --> Fastify
+Nest --> Node
+Fastify --> Node
+Express --> Node
+H3 --> Node
+H3 --> Fetch
+Web --> Fetch
+Testing --> ClientSide
+Adapters --> Core
+Core <-- Tools
+@enduml

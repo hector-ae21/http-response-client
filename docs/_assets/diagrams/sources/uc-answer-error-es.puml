@@ -1,0 +1,46 @@
+@startuml uc-answer-error-es
+!include _theme.iuml
+skinparam ArrowThickness 1
+skinparam linetype polyline
+hide empty description
+skinparam nodesep 60
+skinparam ranksep 45
+top to bottom direction
+
+state "UC-003 answerError()" as answerError {
+  state "Turno del consumidor" as ApiCallerTurn
+  state value <<choice>>
+  state "Ruta inexistente" as RouteMissing
+  state "Queda para el framework" as LeftToFramework
+  state started <<choice>>
+  state "Solo se informa" as ReportedOnly
+  state "Conversión del error" as ErrorConversion
+  state kind <<choice>>
+  state "Error oculto" as HiddenError
+  state body <<choice>>
+  state "Cuerpo vacío" as EmptyBody
+  state "Problema listo" as ProblemReady
+  state "Operador informado" as OperatorInformed
+
+  [*] -down[bold]-> ApiCallerTurn
+  ApiCallerTurn -down[bold]-> value : la petición falla
+  value -down[bold]-> started : [una ruta lanza]
+  value -left-> LeftToFramework : [respuesta o redirección] A7
+  value -right-> RouteMissing : [ninguna ruta coincide] A8
+  RouteMissing -down-> started
+  started -down[bold]-> ErrorConversion : [sin empezar]
+  started -down[#FF9C5B,dashed]-> ReportedOnly : [ya empezada] A6
+  ErrorConversion -down[bold]-> kind
+  kind -down[bold]-> body : [error expuesto]
+  kind -down-> HiddenError : [no expuesto] A3\n[valor desconocido] A1\n[otro servicio] A2\n[falla una opción] A4
+  HiddenError -down-> body
+  body -down[bold]-> ProblemReady : [estado con cuerpo]
+  body -down-> EmptyBody : [estado 304] A5
+  ProblemReady -down[bold]-> OperatorInformed : informar
+  EmptyBody -down-> OperatorInformed
+  OperatorInformed -down[bold]-> [*] : respuesta recibida
+  LeftToFramework -down-> [*]
+  ReportedOnly -down[#FF9C5B,dashed]-> [*] : conexión cortada A6
+}
+
+@enduml

@@ -1,0 +1,33 @@
+@startuml exposure-decision-es
+!include _theme.iuml
+!pragma useVerticalIf on
+
+start
+:Se lanza un valor;
+if (¿Da map\nun error?) then (sí)
+  :Tomar ese error;
+(no) elseif (¿Es un\nHttpError?) then (sí)
+  :Conservarlo;
+(no) elseif (¿Lo conoce\nel adaptador?) then (sí)
+  :Convertirlo;
+(no) elseif (¿Es de http-errors,\nBoom o una copia anterior?) then (sí)
+  :Convertirlo con\nsu estado;
+else (no)
+  :Nuevo 500, oculto,\ncon el valor como causa;
+endif
+if (¿Viene de\notro servicio?) then (sí)
+  :Nuevo 502, oculto,\ncon él como causa;
+else (no)
+endif
+if (¿Tiene el manejador\nla opción expose?) then (sí)
+  :Decide la opción;
+else (no)
+  :Decide la propiedad\nexpose del error;
+endif
+if (¿Expuesto?) then (sí)
+  :Enviar mensaje, details,\nparams y extensions;
+else (no)
+  :Enviar el mensaje por\ndefecto del estado;
+endif
+stop
+@enduml

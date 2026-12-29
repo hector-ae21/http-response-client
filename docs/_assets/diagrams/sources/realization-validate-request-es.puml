@@ -1,0 +1,33 @@
+@startuml realization-validate-request-es
+!include _theme.iuml
+hide footbox
+skinparam responseMessageBelowArrow true
+
+actor "Desarrollador de la API" as developer
+participant "validate" as validate
+participant "Esquema" as schema
+participant "validationError" as error
+
+alt problemas hallados sin esquema (A5)
+  developer -> error : validationError(issues, options)
+  error --> developer : HttpError 422 o 400
+else datos y un esquema
+  developer -> validate : validate(schema, value, options)
+  validate -> schema : validate(value)
+  alt válido
+    schema --> validate : valor
+    validate --> developer : valor tipado
+  else A1 problemas
+    schema --> validate : problemas
+    validate -> error : validationError(issues, options)
+    error -> error : conservar los primeros, 100 por defecto (A3)
+    error --> validate : HttpError con su miembro errors
+    validate --> developer : lanza HttpError
+  else A2 esquema asíncrono en validateSync
+    validate --> developer : lanza TypeError
+  else A4 el esquema falla
+    schema --> developer : lanza su propio fallo
+  end
+end
+
+@enduml

@@ -1,0 +1,37 @@
+@startuml use-cases-es
+!include _theme.iuml
+left to right direction
+
+actor "Desarrollador\nde la API" as Developer
+actor "Desarrollador\ndel cliente" as Client
+actor "Consumidor\nde la API" as Caller
+actor "Operador" as Operator
+
+rectangle "http-response-client" {
+  usecase "UC-001\ndeclareErrorCatalog()" as declareErrorCatalog
+  usecase "UC-002\nthrowError()" as throwError
+  usecase "UC-003\nanswerError()" as answerError
+  usecase "UC-004\nmapLibraryError()" as mapLibraryError
+  usecase "UC-005\ntranslateError()" as translateError
+  usecase "UC-006\nvalidateRequest()" as validateRequest
+  usecase "UC-007\nforwardError()" as forwardError
+  usecase "UC-008\nrecoverError()" as recoverError
+  usecase "UC-009\ndescribeErrorResponses()" as describeErrorResponses
+  usecase "UC-010\ntestErrorResponse()" as testErrorResponse
+}
+
+Developer --> declareErrorCatalog
+Developer --> throwError
+Developer --> mapLibraryError
+Developer --> translateError
+Developer --> validateRequest
+Developer --> forwardError
+Developer --> describeErrorResponses
+Developer --> testErrorResponse
+recoverError <-- Client
+answerError <-- Caller
+answerError <-- Operator
+mapLibraryError ..> answerError : <<extend>>
+translateError ..> answerError : <<extend>>
+testErrorResponse ..> recoverError : <<include>>
+@enduml

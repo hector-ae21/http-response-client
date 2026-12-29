@@ -1,0 +1,25 @@
+@startuml server-response-es
+!include _theme.iuml
+hide footbox
+
+actor "Consumidor" as Caller
+participant "Tu ruta" as Route
+participant "Adaptador" as Adapter
+participant "core/\nrender.ts" as Render
+participant "Tus opciones" as Options
+
+Caller -> Route : petición
+Route -> Adapter : lanza un valor
+Adapter -> Render : valor, opciones, petición
+Render -> Options : map
+Render -> Render : convertir en HttpError
+Render -> Options : requestId
+Render -> Options : expose
+Render -> Options : translate, format
+Render -> Render : estado, cabeceras, cuerpo
+Render -> Options : onError
+note right of Options : Un fallo aquí\nnunca impide\nla respuesta
+Render --> Adapter : error preparado
+Adapter -> Adapter : quitar cabeceras obsoletas
+Adapter --> Caller : documento de problema
+@enduml

@@ -1,0 +1,43 @@
+@startuml uc-describe-error-responses-es
+!include _theme.iuml
+skinparam ArrowThickness 1
+skinparam linetype polyline
+hide empty description
+skinparam nodesep 60
+skinparam ranksep 45
+top to bottom direction
+
+state "UC-009 describeErrorResponses()" as describeErrorResponses {
+  state "Turno del desarrollador" as ApiDeveloperTurn
+  state version <<choice>>
+  state "Esquema anterior" as OlderSchema
+  state "Entrada del catálogo" as CatalogEntry
+  state body <<choice>>
+  state "Contenido vacío" as EmptyContent
+  state message <<choice>>
+  state "Mensaje por defecto" as DefaultMessage
+  state "Respuesta añadida" as ResponseAdded
+  state validation <<choice>>
+  state "Respuesta de validación" as ValidationResponse
+  state "Respuestas listas" as ResponsesReady
+
+  [*] -down[bold]-> ApiDeveloperTurn
+  ApiDeveloperTurn -down[bold]-> version : dar el catálogo
+  version -down[bold]-> CatalogEntry : [OpenAPI 3.1]
+  version -right-> OlderSchema : [OpenAPI 3.0] A4
+  OlderSchema -down-> CatalogEntry
+  CatalogEntry -down[bold]-> body : por cada código
+  body -down[bold]-> message : [estado con cuerpo]
+  body -down-> EmptyContent : [estado 304] A5
+  EmptyContent -down-> ResponseAdded
+  message -down[bold]-> ResponseAdded : [hay texto]
+  message -left-> DefaultMessage : [sin params de ejemplo] A1\n[la función falla] A3
+  DefaultMessage -down-> ResponseAdded
+  ResponseAdded -down[bold]-> validation
+  validation -down[bold]-> ResponsesReady : [no se pide]
+  validation -left-> ValidationResponse : [se pide] A2
+  ValidationResponse -down-> ResponsesReady
+  ResponsesReady -down[bold]-> [*]
+}
+
+@enduml

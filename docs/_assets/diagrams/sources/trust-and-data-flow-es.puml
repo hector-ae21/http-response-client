@@ -1,0 +1,20 @@
+@startuml trust-and-data-flow-es
+!include _theme.iuml
+top to bottom direction
+
+actor "Consumidor de la API\nno es de confianza" as Caller
+package "De confianza                                                                                        " {
+  component "http-response-client" as Library
+  component "Tu código\ny tus opciones" as Code
+  database "Tu registro" as Log
+}
+cloud "Otro servicio\nno es de confianza" as Upstream
+
+Caller --> Library : petición, a través\nde tu framework
+Library --> Caller : parte pública\ndel error
+Library --> Code : petición y HttpError\ncon remote
+Code --> Library : cualquier valor lanzado,\nrespuesta de fetch
+Library --> Log : onError: valor original,\npila y causa
+Code --> Upstream : petición
+Upstream --> Code : respuesta
+@enduml

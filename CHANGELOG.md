@@ -74,7 +74,7 @@ See [MIGRATION.md](MIGRATION.md) for the code before and after each change.
 - `prismaErrors` ignores plain objects.
 - The build is in `dist/esm` and `dist/cjs`.
 - The `ErrorConversion` type is exported by `/validation` and `/prisma`.
-- The documentation is at <https://hector-ae21.github.io/http-response-client-docs/>.
+- The documentation is at <https://docs.harrechea.dev/http-response-client/>.
 
 ## [2.5.0] - 2026-12-27
 

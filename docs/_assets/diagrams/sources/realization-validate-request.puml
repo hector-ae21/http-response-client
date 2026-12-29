@@ -1,0 +1,33 @@
+@startuml realization-validate-request
+!include _theme.iuml
+hide footbox
+skinparam responseMessageBelowArrow true
+
+actor "API developer" as developer
+participant "validate" as validate
+participant "Schema" as schema
+participant "validationError" as error
+
+alt problems found by hand (A5)
+  developer -> error : validationError(issues, options)
+  error --> developer : HttpError 422 or 400
+else data and a schema
+  developer -> validate : validate(schema, value, options)
+  validate -> schema : validate(value)
+  alt valid
+    schema --> validate : value
+    validate --> developer : typed value
+  else A1 problems
+    schema --> validate : issues
+    validate -> error : validationError(issues, options)
+    error -> error : keep the first ones, 100 by default (A3)
+    error --> validate : HttpError with its errors member
+    validate --> developer : throws HttpError
+  else A2 asynchronous schema in validateSync
+    validate --> developer : throws TypeError
+  else A4 the schema fails
+    schema --> developer : throws its own failure
+  end
+end
+
+@enduml

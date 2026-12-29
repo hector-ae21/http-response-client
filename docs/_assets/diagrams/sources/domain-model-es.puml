@@ -1,0 +1,103 @@
+@startuml domain-model-es
+!include _theme.iuml
+hide empty members
+hide circle
+skinparam linetype polyline
+skinparam nodesep 70
+skinparam ranksep 80
+top to bottom direction
+
+class ErrorCatalog {
+  type
+}
+class ErrorFactory {
+  code
+  status
+  is(error)
+}
+class ErrorDefinition {
+  status
+  message
+  title
+  type
+  headers
+  comprobación de params
+}
+
+class HttpError {
+  status
+  name
+  message
+  code
+  title
+  type
+  instance
+  headers
+  expose
+  details
+  params
+  extensions
+  cause
+}
+class ProblemDocument {
+  type
+  title
+  status
+  detail
+  instance
+  code
+  details
+  params
+  requestId
+}
+
+class RemoteResponse {
+  status
+  url
+  headers
+  body
+  retryAfter
+  requestId
+}
+class RenderedError {
+  status
+  headers
+  body
+}
+
+class ErrorHandlerOptions {
+  format
+  expose
+  map
+  translate
+  onError
+  requestId
+}
+class ValidationIssue {
+  detail
+  pointer
+  in
+}
+class Translation {
+  language
+  detail
+  title
+}
+class OpenApiResponse {
+  description
+  schema
+  examples
+}
+
+ErrorCatalog "1" *-right- "1..*" ErrorFactory : por código
+ErrorFactory "1" *-right- "1" ErrorDefinition : definida por
+ErrorFactory "1" -down- "0..*" HttpError : crea
+HttpError "0..1" *-down- "0..1" RemoteResponse : remote
+HttpError "1" -right- "0..1" ProblemDocument : parte pública
+HttpError "1" -down- "0..*" RenderedError : se responde como
+HttpError "1" *-down- "0..*" ValidationIssue : errors
+RenderedError "0..*" -down- "1" ErrorHandlerOptions : construido con
+RenderedError "0..*" -down- "0..1" Translation : textos
+ErrorDefinition "1..*" -down- "1" OpenApiResponse : documentada por estado
+
+@enduml

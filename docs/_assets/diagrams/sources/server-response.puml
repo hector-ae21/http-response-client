@@ -1,0 +1,25 @@
+@startuml server-response
+!include _theme.iuml
+hide footbox
+
+actor "API caller" as Caller
+participant "Your route" as Route
+participant "Adapter" as Adapter
+participant "core/\nrender.ts" as Render
+participant "Your options" as Options
+
+Caller -> Route : request
+Route -> Adapter : throws a value
+Adapter -> Render : value, options, request
+Render -> Options : map
+Render -> Render : convert to an HttpError
+Render -> Options : requestId
+Render -> Options : expose
+Render -> Options : translate, format
+Render -> Render : status, headers, body
+Render -> Options : onError
+note right of Options : A failure here\nnever stops\nthe answer
+Render --> Adapter : rendered error
+Adapter -> Adapter : remove stale headers
+Adapter --> Caller : problem document
+@enduml

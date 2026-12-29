@@ -1,0 +1,23 @@
+@startuml realization-forward-error-es
+!include _theme.iuml
+hide footbox
+skinparam responseMessageBelowArrow true
+
+actor "Desarrollador de la API" as developer
+participant "forward" as forward
+participant "toHttpError" as convert
+participant "createError" as create
+
+developer -> forward : forward(error, only)
+alt A1 no vino de otro servicio
+  forward -> convert : toHttpError(error)
+  convert --> developer : error de esta aplicación, o 500 oculto
+else A2 no es 4xx, A3 credenciales propias, A4 fuera de la lista
+  forward -> convert : toHttpError(error)
+  convert --> developer : 502 oculto
+else puede pasar
+  forward -> create : createError(status, miembros públicos, retryAfter)
+  create --> developer : copia limpia
+end
+
+@enduml

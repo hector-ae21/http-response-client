@@ -1,0 +1,20 @@
+@startuml trust-and-data-flow
+!include _theme.iuml
+top to bottom direction
+
+actor "API caller\nnot trusted" as Caller
+package "Trusted                                                                                  " {
+  component "http-response-client" as Library
+  component "Your code\nand options" as Code
+  database "Your log" as Log
+}
+cloud "Another service\nnot trusted" as Upstream
+
+Caller --> Library : request, through\nyour framework
+Library --> Caller : public part\nof the error
+Library --> Code : request, and HttpError\nwith remote
+Code --> Library : any thrown value,\nresponse of fetch
+Library --> Log : onError: original value,\nstack and cause
+Code --> Upstream : request
+Upstream --> Code : response
+@enduml

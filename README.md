@@ -20,6 +20,16 @@ npm install http-response-client
 
 Requires Node.js 20 or later. Works with `import` and `require`, and ships its own types.
 
+The package is also on [JSR](https://jsr.io/@hector-ae21/http-response-client):
+
+```console
+npx jsr add @hector-ae21/http-response-client
+deno add jsr:@hector-ae21/http-response-client
+```
+
+JSR has the same version and every entry point except `nest`, which is on npm only. Installed
+from JSR, the package is imported as `@hector-ae21/http-response-client`.
+
 ## One catalog, both sides
 
 Declare the errors once, in a file that the server and the client share:

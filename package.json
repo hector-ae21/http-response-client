@@ -1,7 +1,7 @@
 {
     "name": "http-response-client",
     "type": "module",
-    "version": "3.1.0",
+    "version": "3.1.1",
     "description": "HTTP errors for both sides of an API: typed error catalogs, RFC 9457 problem details handlers for Express, Fastify, NestJS, Hono, Koa, hapi and more, and a fetch or axios client",
     "main": "dist/esm/index.js",
     "types": "dist/esm/index.d.ts",
@@ -268,8 +268,8 @@
     "scripts": {
         "build": "node scripts/clean.mjs dist && tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/cjs-package.mjs",
         "lint": "eslint src scripts",
-        "format": "prettier --write src test scripts examples .github package.json tsconfig.json tsconfig.cjs.json tsconfig.browser.json eslint.config.mjs .prettierrc.json",
-        "format:check": "prettier --check src test scripts examples .github package.json tsconfig.json tsconfig.cjs.json tsconfig.browser.json eslint.config.mjs .prettierrc.json",
+        "format": "prettier --write src test scripts examples .github package.json jsr.json tsconfig.json tsconfig.cjs.json tsconfig.browser.json eslint.config.mjs .prettierrc.json",
+        "format:check": "prettier --check src test scripts examples .github package.json jsr.json tsconfig.json tsconfig.cjs.json tsconfig.browser.json eslint.config.mjs .prettierrc.json",
         "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.cjs.json --noEmit && tsc -p tsconfig.browser.json",
         "test": "node --test test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/koa.test.mjs test/hapi.test.mjs test/h3.test.mjs test/elysia.test.mjs test/sveltekit.test.mjs test/lambda.test.mjs test/request-id.test.mjs test/openapi.test.mjs test/testing.test.mjs test/validation.test.mjs test/prisma.test.mjs test/i18n.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/contract/koa.test.mjs test/contract/hapi.test.mjs test/contract/h3.test.mjs test/contract/elysia.test.mjs test/contract/sveltekit.test.mjs test/contract/lambda.test.mjs test/examples.test.mjs test/bundle.test.mjs test/package.test.mjs test/changelog-entry.test.mjs",
         "coverage": "node --test --experimental-test-coverage test/errors.test.mjs test/core.test.mjs test/express.test.mjs test/fastify.test.mjs test/nest.test.mjs test/hono.test.mjs test/fetch.test.mjs test/node.test.mjs test/koa.test.mjs test/hapi.test.mjs test/h3.test.mjs test/elysia.test.mjs test/sveltekit.test.mjs test/lambda.test.mjs test/request-id.test.mjs test/openapi.test.mjs test/testing.test.mjs test/validation.test.mjs test/prisma.test.mjs test/i18n.test.mjs test/catalog.test.mjs test/client.test.mjs test/end-to-end.test.mjs test/contract/express.test.mjs test/contract/fastify.test.mjs test/contract/nest.test.mjs test/contract/hono.test.mjs test/contract/web.test.mjs test/contract/koa.test.mjs test/contract/hapi.test.mjs test/contract/h3.test.mjs test/contract/elysia.test.mjs test/contract/sveltekit.test.mjs test/contract/lambda.test.mjs test/examples.test.mjs test/bundle.test.mjs test/package.test.mjs test/changelog-entry.test.mjs",

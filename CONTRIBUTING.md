@@ -101,9 +101,12 @@ To add an error class:
 The name of a class is its export name and the `name` of its errors.
 
 ```typescript
+const NotFoundBase: HttpErrorClass<404> = /* @__PURE__ */ errorClass(404);
 /** 404 Not Found. */
-export class NotFound extends errorClass(404) {}
+export class NotFound extends NotFoundBase {}
 ```
+
+JSR does not accept a call in `extends`, so the base class is a constant with an explicit type.
 
 ## Pull Request Process
 
@@ -116,10 +119,15 @@ export class NotFound extends errorClass(404) {}
 
 ## CI/CD Pipeline
 
-When a change to `src/`, `package.json` or `package-lock.json` reaches `main`, the
+When a change to `src/`, `package.json`, `package-lock.json` or `jsr.json` reaches `main`, the
 publishing workflow runs the checks and, if the version is new, publishes it to npm, creates its
 git tag and creates its GitHub Release, with the section of that version in CHANGELOG.md as
 notes.
+
+A separate job publishes the version to
+[JSR](https://jsr.io/@hector-ae21/http-response-client) if JSR does not have it yet. The JSR
+package, described by `jsr.json`, has no dependencies and leaves out the `nest` entry point. Pull
+requests run a dry run of that publication.
 
 **Note**: Run `npm run verify` locally before opening a pull request.
 
@@ -133,7 +141,7 @@ This project follows [Semantic Versioning](https://semver.org/):
 ## Releasing
 
 Releases are automated through GitHub Actions:
-1. Update the version in `package.json`
+1. Update the version in `package.json` and `jsr.json`
 2. Update the `CHANGELOG.md` with the new version
 3. Merge the pull request into `main`
 4. The CI/CD pipeline runs the checks and, if the version is new, publishes to npm and creates

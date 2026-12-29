@@ -1,0 +1,29 @@
+{
+    "name": "@hector-ae21/http-response-client",
+    "version": "3.1.1",
+    "license": "MIT",
+    "exports": {
+        ".": "./src/index.ts",
+        "./express": "./src/express/index.ts",
+        "./client": "./src/client/index.ts",
+        "./fastify": "./src/fastify/index.ts",
+        "./hono": "./src/hono/index.ts",
+        "./fetch": "./src/fetch/index.ts",
+        "./node": "./src/node/index.ts",
+        "./koa": "./src/koa/index.ts",
+        "./hapi": "./src/hapi/index.ts",
+        "./h3": "./src/h3/index.ts",
+        "./elysia": "./src/elysia/index.ts",
+        "./sveltekit": "./src/sveltekit/index.ts",
+        "./lambda": "./src/lambda/index.ts",
+        "./openapi": "./src/openapi/index.ts",
+        "./testing": "./src/testing/index.ts",
+        "./validation": "./src/validation/index.ts",
+        "./prisma": "./src/prisma/index.ts",
+        "./i18n": "./src/i18n/index.ts"
+    },
+    "publish": {
+        "include": ["src", "README.md", "LICENSE", "CHANGELOG.md", "jsr.json"],
+        "exclude": ["src/nest"]
+    }
+}

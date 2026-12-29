@@ -391,6 +391,26 @@ test("declares types for node10 resolution of every subpath", () => {
     assert.deepEqual(Object.keys(manifest.typesVersions["*"]), documented);
 });
 
+test("declares for JSR the version, every entry point but nest and no imports", () => {
+    const jsr = JSON.parse(readFileSync(join(root, "jsr.json"), "utf8"));
+    const entries = [
+        ".",
+        ...documented.filter((name) => name !== "nest").map((name) => `./${name}`),
+    ];
+
+    assert.equal(jsr.version, manifest.version);
+    assert.equal(jsr.imports, undefined);
+    assert.deepEqual(
+        jsr.exports,
+        Object.fromEntries(
+            entries.map((entry) => [
+                entry,
+                `./${join("src", entry, "index.ts").replace(/\\/g, "/")}`,
+            ]),
+        ),
+    );
+});
+
 test("exports only the root, the subpaths and package.json", () => {
     assert.deepEqual(documented, ["express", "client", ...subpaths]);
     const removed = [

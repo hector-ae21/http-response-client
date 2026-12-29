@@ -8,6 +8,7 @@ on:
       - 'src/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'jsr.json'
   workflow_dispatch:
 
 permissions: {}
@@ -133,6 +134,57 @@ jobs:
         run: |
           npm --version
           npm publish ./package/*.tgz --provenance --ignore-scripts
+
+  publish-jsr:
+    name: Publish to JSR
+    needs: [build, publish]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' &&
+      (needs.publish.result == 'success' || needs.publish.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Check if version already published
+        id: version-check
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          URL="https://api.jsr.io/scopes/hector-ae21/packages/http-response-client/versions/$VERSION"
+          STATUS=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$URL")
+          case "$STATUS" in
+            404)
+              echo "exists=false" >> "$GITHUB_OUTPUT"
+              echo "Version $VERSION is new"
+              ;;
+            200)
+              echo "exists=true" >> "$GITHUB_OUTPUT"
+              echo "Version $VERSION already exists on JSR"
+              ;;
+            *)
+              echo "JSR answered $STATUS for $URL"
+              exit 1
+              ;;
+          esac
+
+      - name: Checkout code
+        if: steps.version-check.outputs.exists == 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        if: steps.version-check.outputs.exists == 'false'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Publish to JSR
+        if: steps.version-check.outputs.exists == 'false'
+        run: npx -y jsr@0.16.1 publish
 
   tag:
     name: Create git tag and release

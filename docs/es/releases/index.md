@@ -8,6 +8,8 @@ Esta documentación cubre http-response-client 3.x.
 
 | Versión | Fecha | Qué aporta |
 | --- | --- | --- |
+| 3.1.2 | 2026-12-29 | La documentación se trasladó a <https://docs.harrechea.dev/http-response-client/>, en inglés y español. Los enlaces del paquete apuntan allí. |
+| 3.1.1 | 2026-12-29 | El paquete también se publica en [JSR](https://jsr.io/@hector-ae21/http-response-client), con todos los puntos de entrada menos `nest`. |
 | 3.1.0 | 2026-12-28 | `LibraryErrorCode` incluye `VALIDATION`, el código de una validación fallida de Elysia. Un ejemplo nuevo registra errores sin las cabeceras ni el cuerpo de otro servicio. |
 | 3.0.3 | 2026-12-28 | `errorResponses` documenta un 304 sin contenido y usa el mensaje por defecto del estado cuando falla la función de un mensaje. |
 | 3.0.2 | 2026-12-27 | Los enlaces del README llevan a este sitio. |

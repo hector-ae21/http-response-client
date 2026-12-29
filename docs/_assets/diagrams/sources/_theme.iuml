@@ -1,0 +1,125 @@
+skinparam backgroundColor #071A20
+skinparam shadowing false
+skinparam roundCorner 12
+skinparam defaultFontName Arial
+skinparam defaultFontColor #CFE6E9
+skinparam ArrowColor #5FD4CF
+skinparam ArrowFontColor #CFE6E9
+skinparam ArrowThickness 2
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+skinparam actor {
+  BackgroundColor #0F2A32
+  BorderColor #0EA5A0
+  BorderThickness 1
+  FontColor #EAF6F7
+}
+skinparam usecase {
+  BackgroundColor #0F2A32
+  BorderColor #FF9C5B
+  BorderThickness 1
+  FontColor #EAF6F7
+}
+skinparam component {
+  BackgroundColor #0F2A32
+  BorderColor #0EA5A0
+  BorderThickness 1
+  FontColor #EAF6F7
+}
+skinparam rectangle {
+  BackgroundColor #0F2A32
+  BorderColor #0EA5A0
+  BorderThickness 1
+  FontColor #EAF6F7
+}
+skinparam package {
+  BackgroundColor #0B222A
+  BorderColor #FF9C5B
+  BorderThickness 1
+  FontColor #EAF6F7
+}
+skinparam node {
+  BackgroundColor #0B222A
+  BorderColor #0EA5A0
+  BorderThickness 1
+  FontColor #EAF6F7
+}
+skinparam cloud {
+  BackgroundColor #16414B
+  BorderColor #5FD4CF
+  BorderThickness 1
+  FontColor #EAF6F7
+}
+skinparam database {
+  BackgroundColor #16414B
+  BorderColor #5FD4CF
+  BorderThickness 1
+  FontColor #EAF6F7
+}
+skinparam file {
+  BackgroundColor #0F2A32
+  BorderColor #FF9C5B
+  BorderThickness 1
+  FontColor #EAF6F7
+}
+skinparam class {
+  BackgroundColor #0F2A32
+  BorderColor #0EA5A0
+  BorderThickness 1
+  HeaderBackgroundColor #16414B
+  FontColor #EAF6F7
+  AttributeFontColor #CFE6E9
+}
+skinparam sequence {
+  ActorBackgroundColor #0F2A32
+  ActorBorderColor #0EA5A0
+  ActorFontColor #EAF6F7
+  LifeLineBorderColor #5FD4CF
+  LifeLineBackgroundColor #0F2A32
+  ParticipantBackgroundColor #0F2A32
+  ParticipantBorderColor #0EA5A0
+  ParticipantFontColor #EAF6F7
+  GroupBackgroundColor #0B222A
+  GroupBorderColor #FF9C5B
+  GroupFontColor #EAF6F7
+}
+skinparam activity {
+  BackgroundColor #0F2A32
+  BorderColor #0EA5A0
+  BorderThickness 1
+  FontColor #EAF6F7
+  DiamondBackgroundColor #16414B
+  DiamondBorderColor #FF9C5B
+  DiamondFontColor #EAF6F7
+  StartColor #5FD4CF
+  EndColor #FF9C5B
+  BarColor #5FD4CF
+}
+skinparam note {
+  BackgroundColor #0D262E
+  BorderColor #FF9C5B
+  BorderThickness 1
+  FontColor #EAF6F7
+}
+skinparam state {
+  BackgroundColor #0F2A32
+  BorderColor #0EA5A0
+  BorderThickness 1
+  FontColor #EAF6F7
+  StartColor #5FD4CF
+  EndColor #FF9C5B
+}
+<style>
+activityDiagram {
+  circle {
+    start {
+      BackgroundColor #5FD4CF
+      LineColor #5FD4CF
+    }
+    stop {
+      BackgroundColor #FF9C5B
+      LineColor #FF9C5B
+    }
+  }
+}
+</style>

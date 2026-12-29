@@ -1,0 +1,32 @@
+@startuml uc-forward-error
+!include _theme.iuml
+skinparam ArrowThickness 1
+skinparam linetype polyline
+hide empty description
+skinparam nodesep 60
+skinparam ranksep 45
+top to bottom direction
+
+state "UC-007 forwardError()" as forwardError {
+  state "API developer's turn" as ApiDeveloperTurn
+  state origin <<choice>>
+  state status <<choice>>
+  state permission <<choice>>
+  state "Clean copy" as CleanCopy
+  state "Ordinary conversion" as OrdinaryConversion
+  state "Hidden 502" as HiddenGateway
+
+  [*] -down[bold]-> ApiDeveloperTurn
+  ApiDeveloperTurn -down[bold]-> origin : give the error
+  origin -down[bold]-> status : [from another service]
+  status -down[bold]-> permission : [4xx]
+  permission -down[bold]-> CleanCopy : [may pass]
+  CleanCopy -down[bold]-> [*] : throw
+  origin -left[#FF9C5B,dashed]-> OrdinaryConversion : [other value] A1
+  status -right[#FF9C5B,dashed]-> HiddenGateway : [not 4xx] A2
+  permission -down[#FF9C5B,dashed]-> HiddenGateway : [own credentials] A3\n[not in the list] A4
+  OrdinaryConversion -down[#FF9C5B,dashed]-> [*] : converted A1
+  HiddenGateway -down[#FF9C5B,dashed]-> [*] : 502 A2, A3, A4
+}
+
+@enduml

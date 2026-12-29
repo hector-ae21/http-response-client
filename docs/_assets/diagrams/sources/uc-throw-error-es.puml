@@ -1,0 +1,37 @@
+@startuml uc-throw-error-es
+!include _theme.iuml
+skinparam ArrowThickness 1
+skinparam linetype polyline
+hide empty description
+skinparam nodesep 60
+skinparam ranksep 45
+top to bottom direction
+
+state "UC-002 throwError()" as throwError {
+  state "Turno del desarrollador" as ApiDeveloperTurn
+  state given <<choice>>
+  state status <<choice>>
+  state message <<choice>>
+  state "Causa conservada" as CauseKept
+  state "Estado 500" as ServerErrorStatus
+  state "Error sin clase" as PlainError
+  state "Mensaje por defecto" as DefaultMessage
+  state "Error listo" as ErrorReady
+
+  [*] -down[bold]-> ApiDeveloperTurn : la petición falla
+  ApiDeveloperTurn -down[bold]-> given : crear el error
+  given -down[bold]-> status : [opciones o params]
+  status -down[bold]-> message : [estado conocido]
+  message -down[bold]-> ErrorReady : [hay texto]
+  ErrorReady -down[bold]-> [*] : lanzar
+  given -right-> CauseKept : [un Error] A2
+  CauseKept -down-> status
+  status -down-> ServerErrorStatus : [fuera de 300 a 599] A1
+  status -down-> PlainError : [sin clase] A4
+  ServerErrorStatus -down-> message
+  PlainError -down-> message
+  message -down-> DefaultMessage : [la función falla] A3
+  DefaultMessage -down-> ErrorReady
+}
+
+@enduml

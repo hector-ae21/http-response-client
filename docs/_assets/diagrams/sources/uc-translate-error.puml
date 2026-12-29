@@ -1,0 +1,41 @@
+@startuml uc-translate-error
+!include _theme.iuml
+skinparam ArrowThickness 1
+skinparam linetype polyline
+hide empty description
+skinparam nodesep 60
+skinparam ranksep 45
+top to bottom direction
+
+state "UC-005 translateError()" as translateError {
+  state "API developer's turn" as ApiDeveloperTurn
+  state "Request failed" as RequestFailed
+  state language <<choice>>
+  state "Fallback language" as FallbackLanguage
+  state exposure <<choice>>
+  state "Status texts only" as StatusTextsOnly
+  state "Text lookup" as TextLookup
+  state text <<choice>>
+  state "Translated texts" as TranslatedTexts
+  state "Original texts" as OriginalTexts
+  state "Next text" as NextText
+
+  [*] -down[bold]-> ApiDeveloperTurn
+  ApiDeveloperTurn -down[bold]-> RequestFailed : give the texts
+  RequestFailed -down[bold]-> language
+  language -down[bold]-> exposure : [language accepted]
+  language -right-> FallbackLanguage : [none accepted] A1
+  FallbackLanguage -down-> exposure
+  exposure -down[bold]-> TextLookup : [exposed]
+  exposure -down-> StatusTextsOnly : [hidden] A4
+  StatusTextsOnly -down-> TextLookup
+  TextLookup -down[bold]-> text
+  text -down[bold]-> TranslatedTexts : [text found]
+  text -right[#FF9C5B,dashed]-> NextText : [function fails] A3
+  NextText -up-> TextLookup
+  text -down[#FF9C5B,dashed]-> OriginalTexts : [no text] A2
+  TranslatedTexts -down[bold]-> [*]
+  OriginalTexts -down[#FF9C5B,dashed]-> [*] : not translated A2
+}
+
+@enduml

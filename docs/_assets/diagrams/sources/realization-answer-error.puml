@@ -1,0 +1,38 @@
+@startuml realization-answer-error
+!include _theme.iuml
+hide footbox
+skinparam responseMessageBelowArrow true
+
+actor "API caller" as caller
+participant "Adapter" as adapter
+participant "renderWith" as render
+participant "toHttpError" as convert
+participant "toProblem" as problem
+actor "Operator" as operator
+
+caller -> adapter : request that fails
+alt A7 response or redirect of the framework
+  adapter --> caller : left to the framework
+else A6 response already started
+  adapter -> operator : onError(value, report)
+  adapter --> caller : connection closed
+else a value to answer, or a 404 of A8
+  adapter -> render : renderWith(value, options, context)
+  render -> render : apply map and conversion of the framework
+  opt no mapper or conversion gave an error
+    render -> convert : toHttpError(value)
+    convert --> render : HttpError, hidden 500 (A1) or hidden 502 (A2)
+  end
+  opt A4 an option fails
+    render -> render : hidden 500 with the failure as cause
+  end
+  opt a status with a body, not 304 (A5)
+    render -> problem : toProblem(error, expose)
+    problem --> render : ProblemDocument, only public members (A3)
+  end
+  render -> operator : onError(value, report)
+  render --> adapter : RenderedError
+  adapter --> caller : status, headers and body
+end
+
+@enduml

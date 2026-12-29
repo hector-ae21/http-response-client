@@ -1,0 +1,35 @@
+@startuml uc-map-library-error
+!include _theme.iuml
+skinparam ArrowThickness 1
+skinparam linetype polyline
+hide empty description
+skinparam nodesep 60
+skinparam ranksep 45
+top to bottom direction
+
+state "UC-004 mapLibraryError()" as mapLibraryError {
+  state "API developer's turn" as ApiDeveloperTurn
+  state "Library failure" as LibraryFailure
+  state source <<choice>>
+  state mapping <<choice>>
+  state "Service unavailable" as ServiceUnavailable
+  state "Own error" as OwnError
+  state "Mapped error" as MappedError
+  state "Not mapped" as NotMapped
+
+  [*] -down[bold]-> ApiDeveloperTurn
+  ApiDeveloperTurn -down[bold]-> LibraryFailure : add the mapper
+  LibraryFailure -down[bold]-> source : library throws
+  source -down[bold]-> mapping : [error of the library]
+  mapping -down[bold]-> MappedError : [known code or issues]
+  MappedError -down[bold]-> [*] : answer continues
+  source -right[#FF9C5B,dashed]-> NotMapped : [other value] A1
+  mapping -right[#FF9C5B,dashed]-> NotMapped : [unknown code] A2
+  mapping -down-> OwnError : [own error for the code] A3
+  mapping -left-> ServiceUnavailable : [client cannot start] A4
+  ServiceUnavailable -down-> MappedError
+  OwnError -down-> [*]
+  NotMapped -down[#FF9C5B,dashed]-> [*] : next conversion A1, A2
+}
+
+@enduml

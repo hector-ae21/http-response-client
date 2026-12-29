@@ -28,7 +28,8 @@ npm install
 npm run verify
 ```
 
-It runs the format check, the linter, the type check, the build and the tests with coverage.
+It runs the format check, the linter, the type check, the build, the examples
+of the documentation and the tests with coverage.
 `npm run format` fixes the format. The tests run against the built output: run
 `npm run build` before `npm test`.
 
@@ -111,7 +112,7 @@ JSR does not accept a call in `extends`, so the base class is a constant with an
 ## Pull Request Process
 
 1. Update the README.md if the overview changes; details belong to the
-   [documentation site](https://hector-ae21.github.io/http-response-client-docs/)
+   [documentation site](https://docs.harrechea.dev/http-response-client/)
 2. Update the CHANGELOG.md following the existing format
 3. Ensure the checks pass: `npm run verify`
 4. The PR will be reviewed by maintainers
@@ -152,7 +153,7 @@ Releases are automated through GitHub Actions:
 If you have any questions, please:
 - Open an issue with the "question" label
 - Check existing issues for similar questions
-- Read the [documentation](https://hector-ae21.github.io/http-response-client-docs/)
+- Read the [documentation](https://docs.harrechea.dev/http-response-client/)
 
 ## Code of Conduct
 

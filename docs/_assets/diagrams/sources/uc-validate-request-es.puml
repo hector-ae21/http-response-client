@@ -1,0 +1,35 @@
+@startuml uc-validate-request-es
+!include _theme.iuml
+skinparam ArrowThickness 1
+skinparam linetype polyline
+hide empty description
+skinparam nodesep 60
+skinparam ranksep 45
+top to bottom direction
+
+state "UC-006 validateRequest()" as validateRequest {
+  state "Turno del desarrollador" as ApiDeveloperTurn
+  state "Ejecución del esquema" as SchemaRun
+  state outcome <<choice>>
+  state amount <<choice>>
+  state "Problemas enumerados" as ProblemsListed
+  state "Lista cortada" as ListCut
+  state "Valor tipado" as TypedValue
+  state "Fallo lanzado" as UsageFailure
+
+  [*] -down[bold]-> ApiDeveloperTurn
+  ApiDeveloperTurn -down[bold]-> SchemaRun : dar esquema y datos
+  SchemaRun -down[bold]-> outcome : resultado
+  outcome -down[bold]-> TypedValue : [válido]
+  TypedValue -down[bold]-> [*]
+  outcome -right[#FF9C5B,dashed]-> amount : [problemas] A1
+  amount -down[#FF9C5B,dashed]-> ProblemsListed : [dentro del máximo] A1
+  amount -right-> ListCut : [demasiados] A3
+  ListCut -down-> ProblemsListed
+  ProblemsListed -down[#FF9C5B,dashed]-> [*] : 422 o 400 A1
+  ApiDeveloperTurn -right-> amount : problemas hallados sin esquema A5
+  outcome -left[#FF9C5B,dashed]-> UsageFailure : [esquema asíncrono] A2\n[el esquema falla] A4
+  UsageFailure -down[#FF9C5B,dashed]-> [*] : se lanza el fallo A2, A4
+}
+
+@enduml

@@ -10,7 +10,7 @@ with an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem document with
 internal messages. The code that calls the API turns that response back into the same error, with
 `fetch`, axios or another client. The package has no runtime dependencies.
 
-**Documentation:** <https://hector-ae21.github.io/http-response-client-docs/>
+**Documentation:** <https://docs.harrechea.dev/http-response-client/>
 
 ## Install
 
@@ -116,7 +116,7 @@ from `http-response-client/<name>`.
 | AWS Lambda | `lambda` | `export const handler = withErrors(async (event) => ...);` |
 
 Details and limits of each one are in
-[Frameworks](https://hector-ae21.github.io/http-response-client-docs/latest/frameworks/), and there are
+[Frameworks](https://docs.harrechea.dev/http-response-client/frameworks/), and there are
 runnable examples in [`examples/`](https://github.com/hector-ae21/http-response-client/tree/main/examples).
 
 ## Safety rules
@@ -137,27 +137,27 @@ runnable examples in [`examples/`](https://github.com/hector-ae21/http-response-
 
 ## Features
 
-- [Getting started](https://hector-ae21.github.io/http-response-client-docs/latest/getting-started/):
+- [Getting started](https://docs.harrechea.dev/http-response-client/getting-started/):
   one class for each status, `createError`, `HttpError` and their options.
-- [Error catalog](https://hector-ae21.github.io/http-response-client-docs/latest/guides/error-catalog/):
+- [Error catalog](https://docs.harrechea.dev/http-response-client/guides/error-catalog/):
   `defineErrors` with typed params.
-- [Validation](https://hector-ae21.github.io/http-response-client-docs/latest/guides/validation/): any
+- [Validation](https://docs.harrechea.dev/http-response-client/guides/validation/): any
   Standard Schema, such as zod, valibot or arktype.
-- [Databases](https://hector-ae21.github.io/http-response-client-docs/latest/guides/databases/): errors
+- [Databases](https://docs.harrechea.dev/http-response-client/guides/databases/): errors
   of Prisma Client as 400, 404, 409 and 503.
-- [Translations](https://hector-ae21.github.io/http-response-client-docs/latest/guides/translations/):
+- [Translations](https://docs.harrechea.dev/http-response-client/guides/translations/):
   detail and title by `Accept-Language`.
-- [Forwarding](https://hector-ae21.github.io/http-response-client-docs/latest/guides/forwarding/):
+- [Forwarding](https://docs.harrechea.dev/http-response-client/guides/forwarding/):
   errors of one service through another.
-- [Logging](https://hector-ae21.github.io/http-response-client-docs/latest/guides/logging/): `onError`
+- [Logging](https://docs.harrechea.dev/http-response-client/guides/logging/): `onError`
   and request identifiers.
-- [Formats](https://hector-ae21.github.io/http-response-client-docs/latest/guides/formats/): problem
+- [Formats](https://docs.harrechea.dev/http-response-client/guides/formats/): problem
   documents, the classic `{ name, message }` body or your own.
-- [OpenAPI](https://hector-ae21.github.io/http-response-client-docs/latest/guides/openapi/): responses
+- [OpenAPI](https://docs.harrechea.dev/http-response-client/guides/openapi/): responses
   of a catalog.
-- [Testing](https://hector-ae21.github.io/http-response-client-docs/latest/guides/testing/):
+- [Testing](https://docs.harrechea.dev/http-response-client/guides/testing/):
   `assertProblem`.
-- [Reference](https://hector-ae21.github.io/http-response-client-docs/latest/reference/): every entry
+- [Reference](https://docs.harrechea.dev/http-response-client/reference/): every entry
   point and option.
 
 ## Supported versions

@@ -1,0 +1,25 @@
+@startuml client-recovery-es
+!include _theme.iuml
+hide footbox
+
+participant "Tu código" as Code
+participant "ensureOk()" as Ensure
+participant "client/\nbody.ts" as Body
+participant "client/\nparse.ts" as Parse
+participant "core/\ncreate-error.ts" as Create
+
+Code -> Ensure : respuesta de fetch
+alt estado inferior a 400
+  Ensure --> Code : la misma respuesta, sin leer
+else estado 400 o superior
+  Ensure -> Body : leer hasta el límite
+  Body --> Ensure : texto, cortado o completo
+  Ensure -> Parse : JSON, si está completo
+  Parse --> Ensure : solo miembros conocidos
+  Ensure -> Create : estado de la respuesta
+  Create --> Ensure : error de ese estado
+  Ensure -> Ensure : añadir remote
+  Ensure --> Code : lanza el error
+  Code -> Code : errors.CODE.is(error)
+end
+@enduml

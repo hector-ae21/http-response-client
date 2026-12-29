@@ -1,0 +1,35 @@
+@startuml uc-test-error-response-es
+!include _theme.iuml
+skinparam ArrowThickness 1
+skinparam linetype polyline
+hide empty description
+skinparam nodesep 60
+skinparam ranksep 45
+top to bottom direction
+
+state "UC-010 testErrorResponse()" as testErrorResponse {
+  state "Turno del desarrollador" as ApiDeveloperTurn
+  state response <<choice>>
+  state document <<choice>>
+  state members <<choice>>
+  state "Recuperación del error" as ErrorRecovery
+  state entry <<choice>>
+  state "Problema confirmado" as ProblemConfirmed
+  state "Prueba fallida" as TestFailed
+
+  [*] -down[bold]-> ApiDeveloperTurn
+  ApiDeveloperTurn -down[bold]-> response : dar la respuesta y lo esperado
+  response -down[bold]-> document : [respuesta legible]
+  document -down[bold]-> members : [documento de problema]
+  members -down[bold]-> ErrorRecovery : [como se esperaba]
+  ErrorRecovery -down[bold]-> entry : recoverError
+  entry -down[bold]-> ProblemConfirmed : [reconocido]
+  ProblemConfirmed -down[bold]-> [*] : error tipado
+  response -right[#FF9C5B,dashed]-> TestFailed : [sin respuesta] A1\n[cuerpo ya leído] A5
+  document -right[#FF9C5B,dashed]-> TestFailed : [otro cuerpo] A2
+  members -right[#FF9C5B,dashed]-> TestFailed : [diferencias] A3
+  entry -right[#FF9C5B,dashed]-> TestFailed : [params no válidos] A4
+  TestFailed -down[#FF9C5B,dashed]-> [*] : aserción A1, A2, A3, A4, A5
+}
+
+@enduml

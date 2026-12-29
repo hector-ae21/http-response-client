@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 20 472 472" role="img" aria-labelledby="t">
+  <title id="t">http-response-client: an error leaves one side and arrives whole at the other</title>
+  <defs>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0ea5a0"/><stop offset="1" stop-color="#0b6e8f"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#f0703c"/></linearGradient>
+  </defs>
+  <path fill="none" stroke="url(#a)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" d="M176 92h-36c-34 0-54 20-54 54v58c0 30-14 46-40 52 26 6 40 22 40 52v58c0 34 20 54 54 54h36"/>
+  <path fill="none" stroke="url(#a)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" d="M336 92h36c34 0 54 20 54 54v58c0 30 14 46 40 52-26 6-40 22-40 52v58c0 34-20 54-54 54h-36"/>
+  <path fill="none" stroke="url(#b)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" d="M170 210h160l-46-46M342 302H182l46 46"/>
+</svg>

@@ -1,0 +1,30 @@
+@startuml uc-declare-error-catalog
+!include _theme.iuml
+skinparam ArrowThickness 1
+skinparam linetype polyline
+hide empty description
+skinparam nodesep 60
+skinparam ranksep 45
+top to bottom direction
+
+state "UC-001 declareErrorCatalog()" as declareErrorCatalog {
+  state "API developer's turn" as ApiDeveloperTurn
+  state status <<choice>>
+  state members <<choice>>
+  state parameter <<choice>>
+  state "Catalog ready" as CatalogReady
+  state "Declaration rejected" as DeclarationRejected
+
+  [*] -down[bold]-> ApiDeveloperTurn : needs coded errors
+  ApiDeveloperTurn -down[bold]-> status : declare definitions
+  status -down[bold]-> members : [300 to 599]
+  members -down[bold]-> parameter : [message and guard valid]
+  parameter -down[bold]-> CatalogReady : [no default value]
+  CatalogReady -down[bold]-> [*]
+  status -right[#FF9C5B,dashed]-> DeclarationRejected : [other status] A1
+  members -right[#FF9C5B,dashed]-> DeclarationRejected : [wrong type] A2
+  parameter -right[#FF9C5B,dashed]-> DeclarationRejected : [default value] A3
+  DeclarationRejected -down[#FF9C5B,dashed]-> [*] : TypeError A1, A2, A3
+}
+
+@enduml

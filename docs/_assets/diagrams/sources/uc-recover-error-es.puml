@@ -1,0 +1,39 @@
+@startuml uc-recover-error-es
+!include _theme.iuml
+skinparam ArrowThickness 1
+skinparam linetype polyline
+hide empty description
+skinparam nodesep 60
+skinparam ranksep 45
+top to bottom direction
+
+state "UC-008 recoverError()" as recoverError {
+  state "Turno del desarrollador\ndel cliente" as ClientDeveloperTurn
+  state status <<choice>>
+  state "Sin error" as NoError
+  state size <<choice>>
+  state "Solo el estado" as StatusOnly
+  state "Miembros leídos" as MembersRead
+  state range <<choice>>
+  state "Estado 500" as ServerErrorStatus
+  state "Error recuperado" as ErrorRecovered
+  state "Problemas leídos" as IssuesRead
+
+  [*] -down[bold]-> ClientDeveloperTurn
+  ClientDeveloperTurn -down[bold]-> status : dar la respuesta
+  status -down[bold]-> size : [400 o más]
+  status -down-> NoError : [menos de 400] A1
+  NoError -down-> [*]
+  size -down[bold]-> MembersRead : [cuerpo conocido]
+  size -left[#FF9C5B,dashed]-> StatusOnly : [demasiado grande] A2\n[ilegible o desconocido] A3
+  MembersRead -down[bold]-> range
+  StatusOnly -down-> range
+  range -down[bold]-> ErrorRecovered : [hasta 599]
+  range -down-> ServerErrorStatus : [más de 599] A5
+  ServerErrorStatus -down-> ErrorRecovered
+  ErrorRecovered -down[bold]-> [*] : lanzar o devolver
+  ErrorRecovered -right-> IssuesRead : leer los problemas A4
+  IssuesRead -down-> [*]
+}
+
+@enduml

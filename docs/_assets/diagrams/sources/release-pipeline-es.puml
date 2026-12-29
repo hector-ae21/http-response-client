@@ -1,0 +1,24 @@
+@startuml release-pipeline-es
+!include _theme.iuml
+top to bottom direction
+
+rectangle "Pull request" as PR
+component "ci.yml: test\nverify en Node.js 20, 22 y 24" as Test
+component "ci.yml: compat\notras versiones de frameworks" as Compat
+component "ci-cd.yml: build\nverify, comparar con npm, empaquetar" as Build
+component "ci-cd.yml: publish\ntoken de identidad, sin checkout" as Publish
+component "ci-cd.yml: tag\npuede escribir en el repositorio" as Tag
+cloud "npm\ncon procedencia" as Npm
+rectangle "Etiqueta de Git v3.x.y\ny release en GitHub" as GitTag
+rectangle "No se publica nada" as Skip
+
+PR --> Test
+PR --> Compat
+Test --> Build : fusionada en main
+Compat --> Build
+Build --> Publish : versión nueva
+Build --> Skip : versión ya en npm
+Publish --> Npm
+Publish --> Tag
+Tag --> GitTag
+@enduml

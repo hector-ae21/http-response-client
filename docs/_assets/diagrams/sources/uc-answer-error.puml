@@ -1,0 +1,46 @@
+@startuml uc-answer-error
+!include _theme.iuml
+skinparam ArrowThickness 1
+skinparam linetype polyline
+hide empty description
+skinparam nodesep 60
+skinparam ranksep 45
+top to bottom direction
+
+state "UC-003 answerError()" as answerError {
+  state "API caller's turn" as ApiCallerTurn
+  state value <<choice>>
+  state "Route missing" as RouteMissing
+  state "Left to framework" as LeftToFramework
+  state started <<choice>>
+  state "Reported only" as ReportedOnly
+  state "Error conversion" as ErrorConversion
+  state kind <<choice>>
+  state "Hidden error" as HiddenError
+  state body <<choice>>
+  state "Empty body" as EmptyBody
+  state "Problem ready" as ProblemReady
+  state "Operator informed" as OperatorInformed
+
+  [*] -down[bold]-> ApiCallerTurn
+  ApiCallerTurn -down[bold]-> value : request fails
+  value -down[bold]-> started : [a route throws]
+  value -left-> LeftToFramework : [response or redirect] A7
+  value -right-> RouteMissing : [no route matches] A8
+  RouteMissing -down-> started
+  started -down[bold]-> ErrorConversion : [not started]
+  started -down[#FF9C5B,dashed]-> ReportedOnly : [already started] A6
+  ErrorConversion -down[bold]-> kind
+  kind -down[bold]-> body : [exposed error]
+  kind -down-> HiddenError : [not exposed] A3\n[unknown value] A1\n[other service] A2\n[an option fails] A4
+  HiddenError -down-> body
+  body -down[bold]-> ProblemReady : [status with a body]
+  body -down-> EmptyBody : [status 304] A5
+  ProblemReady -down[bold]-> OperatorInformed : report
+  EmptyBody -down-> OperatorInformed
+  OperatorInformed -down[bold]-> [*] : response received
+  LeftToFramework -down-> [*]
+  ReportedOnly -down[#FF9C5B,dashed]-> [*] : connection closed A6
+}
+
+@enduml

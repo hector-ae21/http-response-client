@@ -1,0 +1,31 @@
+@startuml realization-recover-error
+!include _theme.iuml
+hide footbox
+skinparam responseMessageBelowArrow true
+
+actor "Client developer" as client
+participant "ensureOk" as ensure
+participant "readBody" as body
+participant "readErrorBody" as parse
+participant "createError" as create
+participant "validationIssues" as issues
+
+client -> ensure : ensureOk(response)
+alt A1 status below 400
+  ensure --> client : the same response, unread
+else 400 or above
+  ensure -> body : readBody(response, limit)
+  body --> ensure : body, cut (A2) or missing (A3)
+  ensure -> parse : readErrorBody(body, contentType)
+  parse --> ensure : known members, none for an unknown shape (A3)
+  ensure -> create : createError(status, members)
+  create --> ensure : HttpError, 500 above 599 (A5)
+  ensure -> ensure : keep the response in remote
+  ensure --> client : throws HttpError
+  opt A4 the error lists problems
+    client -> issues : validationIssues(error)
+    issues --> client : well-formed issues
+  end
+end
+
+@enduml

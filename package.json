@@ -312,7 +312,7 @@
         "zod",
         "prisma"
     ],
-    "author": "Hector L. Arrechea <hectorlazaroarrechea@gmail.com> (https://github.com/hector-ae21)",
+    "author": "Hector L. Arrechea <me@harrechea.dev> (https://github.com/hector-ae21)",
     "license": "MIT",
     "devDependencies": {
         "@elysiajs/node": "^1.4.5",
